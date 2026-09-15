@@ -1477,16 +1477,24 @@ async function clickCodeMagicText_confuse(debuggee_confuse, text_confuse, scopeM
     const clicked_confuse = await evaluate_confuse(debuggee_confuse, `(() => {
         const visible_confuse = (item_confuse) => !!item_confuse
             && !!(item_confuse.offsetWidth || item_confuse.offsetHeight || item_confuse.getClientRects().length);
-        const scopes_confuse = Array.from(document.querySelectorAll('[role="dialog"], [class*="modal"], section, main, body'))
+        const controlSelector_confuse = 'button, a, [role="button"], [role="tab"], .tab';
+        const scopes_confuse = Array.from(document.querySelectorAll('.modal__window, [role="dialog"], [class*="drawer"], section, main, body'))
             .filter(visible_confuse);
         const scope_confuse = ${scopeJSON_confuse}
             ? scopes_confuse
-                .filter((item_confuse) => String(item_confuse.innerText || '').includes(${scopeJSON_confuse}))
+                .filter((item_confuse) =>
+                    String(item_confuse.innerText || '').includes(${scopeJSON_confuse})
+                        && Array.from(item_confuse.querySelectorAll(controlSelector_confuse)).some(
+                            (control_confuse) => visible_confuse(control_confuse)
+                                && String(control_confuse.textContent || '').trim() === ${textJSON_confuse}
+                                && !control_confuse.disabled
+                        )
+                )
                 .sort((left_confuse, right_confuse) =>
                     String(left_confuse.innerText || '').length - String(right_confuse.innerText || '').length
                 )[0]
             : document;
-        const candidates_confuse = Array.from((scope_confuse || document).querySelectorAll('button, a, [role="button"], [role="tab"]'))
+        const candidates_confuse = Array.from((scope_confuse || document).querySelectorAll(controlSelector_confuse))
             .filter((item_confuse) => visible_confuse(item_confuse)
                 && String(item_confuse.textContent || '').trim() === ${textJSON_confuse}
                 && !item_confuse.disabled);
@@ -1511,14 +1519,24 @@ async function fillCodeMagicField_confuse(debuggee_confuse, label_confuse, value
     const filled_confuse = await evaluate_confuse(debuggee_confuse, `(() => {
         const visible_confuse = (item_confuse) => !!item_confuse
             && !!(item_confuse.offsetWidth || item_confuse.offsetHeight || item_confuse.getClientRects().length);
+        const fieldSelectors_confuse = {
+            'App Store Connect API key name': 'input[name="appStoreConnectTeam"]',
+            'Issuer ID': 'input[name="appStoreConnectIssuerId"]',
+            'Key ID': 'input[name="appStoreConnectKeyId"]',
+            'Reference name': 'input[name="referenceName"]'
+        };
+        const directText_confuse = (item_confuse) => Array.from(item_confuse?.childNodes || [])
+            .filter((node_confuse) => node_confuse.nodeType === Node.TEXT_NODE)
+            .map((node_confuse) => String(node_confuse.textContent || ''))
+            .join(' ')
+            .trim();
+        let input_confuse = document.querySelector(fieldSelectors_confuse[${labelJSON_confuse}] || '.__missing_field_confuse');
+        if (!visible_confuse(input_confuse)) input_confuse = null;
         const label_confuse = Array.from(document.querySelectorAll('label, div, span, p')).find((item_confuse) =>
-            visible_confuse(item_confuse)
-                && item_confuse.children.length === 0
-                && String(item_confuse.textContent || '').trim() === ${labelJSON_confuse}
+            visible_confuse(item_confuse) && directText_confuse(item_confuse) === ${labelJSON_confuse}
         );
         let container_confuse = label_confuse;
-        let input_confuse = null;
-        for (let level_confuse = 0; container_confuse && level_confuse < 5; level_confuse += 1) {
+        for (let level_confuse = 0; !input_confuse && container_confuse && level_confuse < 5; level_confuse += 1) {
             input_confuse = Array.from(container_confuse.querySelectorAll('input'))
                 .find((item_confuse) => visible_confuse(item_confuse) && item_confuse.type !== 'file');
             if (input_confuse) break;
@@ -1526,10 +1544,10 @@ async function fillCodeMagicField_confuse(debuggee_confuse, label_confuse, value
         }
         if (!input_confuse) return false;
         const descriptor_confuse = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+        input_confuse.focus();
         descriptor_confuse.set.call(input_confuse, ${valueJSON_confuse});
         input_confuse.dispatchEvent(new Event('input', { bubbles: true }));
         input_confuse.dispatchEvent(new Event('change', { bubbles: true }));
-        input_confuse.blur();
         return input_confuse.value === ${valueJSON_confuse};
     })()`);
     if (!filled_confuse) throw new Error(`无法填写网页字段：${label_confuse}。`);
@@ -1547,10 +1565,13 @@ async function selectCodeMagicOption_confuse(debuggee_confuse, label_confuse, op
     const state_confuse = await evaluate_confuse(debuggee_confuse, `(() => {
         const visible_confuse = (item_confuse) => !!item_confuse
             && !!(item_confuse.offsetWidth || item_confuse.offsetHeight || item_confuse.getClientRects().length);
+        const directText_confuse = (item_confuse) => Array.from(item_confuse?.childNodes || [])
+            .filter((node_confuse) => node_confuse.nodeType === Node.TEXT_NODE)
+            .map((node_confuse) => String(node_confuse.textContent || ''))
+            .join(' ')
+            .trim();
         const label_confuse = Array.from(document.querySelectorAll('label, div, span, p')).find((item_confuse) =>
-            visible_confuse(item_confuse)
-                && item_confuse.children.length === 0
-                && String(item_confuse.textContent || '').trim() === ${labelJSON_confuse}
+            visible_confuse(item_confuse) && directText_confuse(item_confuse) === ${labelJSON_confuse}
         );
         let container_confuse = label_confuse;
         let control_confuse = null;
@@ -1564,6 +1585,7 @@ async function selectCodeMagicOption_confuse(debuggee_confuse, label_confuse, op
         if (control_confuse.tagName === 'SELECT') {
             const option_confuse = Array.from(control_confuse.options).find((item_confuse) =>
                 String(item_confuse.textContent || '').trim() === ${optionJSON_confuse}
+                    || String(item_confuse.textContent || '').trim().startsWith(${optionJSON_confuse} + ' (Key:')
             );
             if (!option_confuse) return 'missing-option';
             control_confuse.value = option_confuse.value;
@@ -1586,7 +1608,10 @@ async function selectCodeMagicOption_confuse(debuggee_confuse, label_confuse, op
         const option_confuse = Array.from(document.querySelectorAll('[role="option"], li, button, div')).find((item_confuse) =>
             item_confuse.offsetParent !== null
                 && item_confuse.children.length === 0
-                && String(item_confuse.textContent || '').trim() === ${optionJSON_confuse}
+                && (
+                    String(item_confuse.textContent || '').trim() === ${optionJSON_confuse}
+                        || String(item_confuse.textContent || '').trim().startsWith(${optionJSON_confuse} + ' (Key:')
+                )
         );
         if (!option_confuse) return false;
         option_confuse.click();
@@ -1604,9 +1629,9 @@ async function selectCodeMagicOption_confuse(debuggee_confuse, label_confuse, op
 async function uploadCodeMagicFile_confuse(debuggee_confuse, filePath_confuse) {
     const response_confuse = await sendCommand_confuse(debuggee_confuse, "Runtime.evaluate", {
         expression: `(() => {
-            const modal_confuse = Array.from(document.querySelectorAll('[role="dialog"], [class*="modal"]')).find(
+            const modal_confuse = Array.from(document.querySelectorAll('.modal__window, [role="dialog"], [class*="drawer"]')).find(
                 (item_confuse) => item_confuse.offsetParent !== null
-                    && item_confuse.innerText.includes('API key')
+                    && item_confuse.querySelector('input[name="appStoreConnectTeam"]')
             );
             return modal_confuse?.querySelector('input[type="file"]') || null;
         })()`,
@@ -1627,6 +1652,58 @@ async function uploadCodeMagicFile_confuse(debuggee_confuse, filePath_confuse) {
 }
 
 /**
+ * 将 Apple Developer Portal 密钥列表滚动到底部并使新增按钮进入视口。
+ * 参数：debuggee_confuse 为 Codemagic 标签页调试目标。
+ * 返回值：Promise<void>。
+ * 异常：抽屉、滚动容器或新增按钮不存在时抛出错误。
+ */
+async function revealCodeMagicAddKeyButton_confuse(debuggee_confuse) {
+    for (let attempt_confuse = 0; attempt_confuse < 6; attempt_confuse += 1) {
+        const state_confuse = await evaluate_confuse(debuggee_confuse, `(() => {
+            const exactText_confuse = (item_confuse) => String(item_confuse?.textContent || '').trim();
+            const heading_confuse = Array.from(document.querySelectorAll('*')).find((item_confuse) =>
+                exactText_confuse(item_confuse) === 'Apple Developer Portal integration'
+            );
+            if (!heading_confuse) return 'missing-surface';
+            const modal_confuse = heading_confuse.closest('.modal__window, [role="dialog"], [class*="drawer"]')
+                || heading_confuse.parentElement;
+            const containers_confuse = [modal_confuse, ...Array.from(modal_confuse?.querySelectorAll('*') || [])]
+                .filter((item_confuse) =>
+                    item_confuse.scrollHeight > item_confuse.clientHeight + 20
+                        && ['auto', 'scroll'].includes(getComputedStyle(item_confuse).overflowY)
+                )
+                .sort((left_confuse, right_confuse) =>
+                    right_confuse.scrollHeight - left_confuse.scrollHeight
+                );
+            const scrolling_confuse = containers_confuse[0];
+            if (!scrolling_confuse) return 'missing-scroll';
+            scrolling_confuse.scrollTop = scrolling_confuse.scrollHeight;
+            const button_confuse = Array.from(modal_confuse.querySelectorAll('button, [role="button"]')).find(
+                (item_confuse) => exactText_confuse(item_confuse) === 'Add another key'
+            );
+            if (!button_confuse) return 'missing-button';
+            button_confuse.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'auto' });
+            const bounds_confuse = button_confuse.getBoundingClientRect();
+            return bounds_confuse.top >= 0 && bounds_confuse.bottom <= window.innerHeight
+                ? 'ready'
+                : 'scrolling';
+        })()`);
+        if (state_confuse === "ready") return;
+        if (state_confuse === "missing-surface") {
+            throw new Error("Apple 开发者门户密钥列表未能打开。");
+        }
+        if (state_confuse === "missing-scroll") {
+            throw new Error("未找到开发者门户密钥列表的滚动区域。");
+        }
+        if (state_confuse === "missing-button") {
+            throw new Error("开发者门户密钥列表中没有新增密钥按钮。");
+        }
+        await delay_confuse(700);
+    }
+    throw new Error("开发者门户密钥列表未能滚动到底部。");
+}
+
+/**
  * 创建 Developer Portal API Key；同名 Key 已存在时直接跳过。
  * 参数：调试目标、引用名、Issuer ID、Key ID 和 `.p8` 路径。
  * 返回值：新建时返回 true，已存在时返回 false。
@@ -1644,50 +1721,39 @@ async function configureCodeMagicAPIKey_confuse(
     const opened_confuse = await evaluate_confuse(debuggee_confuse, `(() => {
         const visible_confuse = (item_confuse) => !!item_confuse
             && !!(item_confuse.offsetWidth || item_confuse.offsetHeight || item_confuse.getClientRects().length);
-        const developer_confuse = Array.from(document.querySelectorAll('*')).find((item_confuse) =>
-            visible_confuse(item_confuse) && String(item_confuse.textContent || '').trim() === 'Developer Portal'
+        const button_confuse = Array.from(document.querySelectorAll('button, [role="button"]')).find(
+            (item_confuse) => visible_confuse(item_confuse)
+                && String(item_confuse.textContent || '').trim() === 'Manage keys'
         );
-        let container_confuse = developer_confuse;
-        for (let level_confuse = 0; container_confuse && level_confuse < 6; level_confuse += 1) {
-            const button_confuse = Array.from(container_confuse.querySelectorAll('button, [role="button"]')).find(
-                (item_confuse) => visible_confuse(item_confuse)
-                    && String(item_confuse.textContent || '').trim() === 'Manage keys'
-            );
-            if (button_confuse) {
-                button_confuse.scrollIntoView({ block: 'center' });
-                button_confuse.click();
-                return true;
-            }
-            container_confuse = container_confuse.parentElement;
-        }
-        return false;
+        if (!button_confuse) return false;
+        button_confuse.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'auto' });
+        button_confuse.click();
+        return true;
     })()`);
     if (!opened_confuse) throw new Error("无法打开开发者门户密钥列表。");
     await waitForExpression_confuse(
         debuggee_confuse,
-        "Array.from(document.querySelectorAll('[role=\"dialog\"], [class*=\"modal\"]')).some((item_confuse) => item_confuse.offsetParent !== null && item_confuse.innerText.includes('Add another key'))",
+        "Array.from(document.querySelectorAll('*')).some((item_confuse) => item_confuse.offsetParent !== null && String(item_confuse.textContent || '').trim() === 'Apple Developer Portal integration')",
         40,
         "开发者门户密钥列表未能打开。"
     );
     const nameJSON_confuse = JSON.stringify(keyName_confuse);
-    const exists_confuse = await evaluate_confuse(debuggee_confuse, `Array.from(document.querySelectorAll('[role="dialog"], [class*="modal"]')).some((item_confuse) => item_confuse.offsetParent !== null && String(item_confuse.innerText || '').split('\\n').some((line_confuse) => line_confuse.trim() === ${nameJSON_confuse}))`);
+    const exists_confuse = await evaluate_confuse(debuggee_confuse, `(() => {
+        const heading_confuse = Array.from(document.querySelectorAll('*')).find((item_confuse) =>
+            String(item_confuse.textContent || '').trim() === 'Apple Developer Portal integration'
+        );
+        const modal_confuse = heading_confuse?.closest('.modal__window, [role="dialog"], [class*="drawer"]')
+            || heading_confuse?.parentElement;
+        return String(modal_confuse?.innerText || '').split('\\n').some(
+            (line_confuse) => line_confuse.trim() === ${nameJSON_confuse}
+        );
+    })()`);
     if (exists_confuse) {
         await closeCodeMagicDialogs_confuse(debuggee_confuse);
         return false;
     }
-    await evaluate_confuse(debuggee_confuse, `(() => {
-        const modal_confuse = Array.from(document.querySelectorAll('[role="dialog"], [class*="modal"]')).find(
-            (item_confuse) => item_confuse.offsetParent !== null && item_confuse.innerText.includes('Add another key')
-        );
-        if (!modal_confuse) return false;
-        modal_confuse.scrollTop = modal_confuse.scrollHeight;
-        const scrolling_confuse = Array.from(modal_confuse.querySelectorAll('*')).filter(
-            (item_confuse) => item_confuse.scrollHeight > item_confuse.clientHeight + 8
-        );
-        scrolling_confuse.forEach((item_confuse) => { item_confuse.scrollTop = item_confuse.scrollHeight; });
-        return true;
-    })()`);
-    await clickCodeMagicText_confuse(debuggee_confuse, "Add another key", "Add another key");
+    await revealCodeMagicAddKeyButton_confuse(debuggee_confuse);
+    await clickCodeMagicText_confuse(debuggee_confuse, "Add another key");
     await waitForExpression_confuse(
         debuggee_confuse,
         "document.body.innerText.includes('App Store Connect API key name') && document.body.innerText.includes('Issuer ID')",
@@ -1707,7 +1773,8 @@ async function configureCodeMagicAPIKey_confuse(
     await clickCodeMagicText_confuse(debuggee_confuse, "Save");
     await waitForExpression_confuse(
         debuggee_confuse,
-        `String(document.body.innerText || '').split('\\n').some((line_confuse) => line_confuse.trim() === ${nameJSON_confuse})`,
+        `String(document.body.innerText || '').includes('App Store Connect API key was added')
+            || String(document.body.innerText || '').split('\\n').some((line_confuse) => line_confuse.trim() === ${nameJSON_confuse})`,
         120,
         "Codemagic 未确认 API 密钥创建结果。"
     );
@@ -1754,7 +1821,8 @@ async function configureCodeMagicCertificate_confuse(
     await clickCodeMagicText_confuse(debuggee_confuse, "Create certificate");
     await waitForExpression_confuse(
         debuggee_confuse,
-        `String(document.body.innerText || '').split('\\n').some((line_confuse) => line_confuse.trim() === ${nameJSON_confuse})`,
+        `String(document.body.innerText || '').includes('Download certificate')
+            || String(document.body.innerText || '').split('\\n').some((line_confuse) => line_confuse.trim() === ${nameJSON_confuse})`,
         180,
         "Codemagic 未确认分发证书创建结果。"
     );
@@ -1807,7 +1875,7 @@ async function configureCodeMagicProfile_confuse(
     await clickCodeMagicText_confuse(debuggee_confuse, "Fetch profiles", "Select API Key");
     await waitForExpression_confuse(
         debuggee_confuse,
-        "Array.from(document.querySelectorAll('[role=\"dialog\"], [class*=\"modal\"]')).some((item_confuse) => item_confuse.offsetParent !== null && item_confuse.innerText.includes('Fetch provisioning profiles') && item_confuse.innerText.includes('App Store profiles'))",
+        "Array.from(document.querySelectorAll('.modal__window, [role=\"dialog\"], [class*=\"drawer\"]')).some((item_confuse) => item_confuse.offsetParent !== null && item_confuse.innerText.includes('Fetch provisioning profiles') && item_confuse.innerText.includes('App Store profiles'))",
         180,
         "Codemagic 没有返回可用的描述文件。"
     );
@@ -1815,23 +1883,20 @@ async function configureCodeMagicProfile_confuse(
     const selected_confuse = await evaluate_confuse(debuggee_confuse, `(() => {
         const visible_confuse = (item_confuse) => !!item_confuse
             && !!(item_confuse.offsetWidth || item_confuse.offsetHeight || item_confuse.getClientRects().length);
-        const modal_confuse = Array.from(document.querySelectorAll('[role="dialog"], [class*="modal"]')).find(
+        const modal_confuse = Array.from(document.querySelectorAll('.modal__window, [role="dialog"], [class*="drawer"]')).find(
             (item_confuse) => visible_confuse(item_confuse)
                 && item_confuse.innerText.includes('Fetch provisioning profiles')
         );
         if (!modal_confuse) return false;
-        const marker_confuse = Array.from(modal_confuse.querySelectorAll('*')).find((item_confuse) =>
-            visible_confuse(item_confuse)
-                && item_confuse.children.length === 0
-                && String(item_confuse.textContent || '').includes(${matchJSON_confuse})
-        );
-        let container_confuse = marker_confuse;
-        let checkbox_confuse = null;
-        for (let level_confuse = 0; container_confuse && level_confuse < 7; level_confuse += 1) {
-            checkbox_confuse = container_confuse.querySelector('input[type="checkbox"], [role="checkbox"]');
-            if (checkbox_confuse) break;
-            container_confuse = container_confuse.parentElement;
-        }
+        const checkbox_confuse = Array.from(
+            modal_confuse.querySelectorAll('input[type="checkbox"], [role="checkbox"]')
+        ).find((item_confuse) => {
+            const label_confuse = item_confuse.closest('label');
+            const row_confuse = item_confuse.closest('.checkbox');
+            return [label_confuse, row_confuse].some((container_confuse) =>
+                String(container_confuse?.textContent || '').includes(${matchJSON_confuse})
+            );
+        });
         if (!checkbox_confuse) return false;
         if (!(checkbox_confuse.checked || checkbox_confuse.getAttribute('aria-checked') === 'true')) {
             checkbox_confuse.click();
@@ -1842,7 +1907,7 @@ async function configureCodeMagicProfile_confuse(
         throw new Error(`没有找到与 ${bundleID_confuse || projectName_confuse} 匹配的 App Store 描述文件。`);
     }
     const referenceFilled_confuse = await evaluate_confuse(debuggee_confuse, `(() => {
-        const modal_confuse = Array.from(document.querySelectorAll('[role="dialog"], [class*="modal"]')).find(
+        const modal_confuse = Array.from(document.querySelectorAll('.modal__window, [role="dialog"], [class*="drawer"]')).find(
             (item_confuse) => item_confuse.offsetParent !== null
                 && item_confuse.innerText.includes('Fetch provisioning profiles')
         );
@@ -1855,10 +1920,10 @@ async function configureCodeMagicProfile_confuse(
         );
         if (!input_confuse) return false;
         const descriptor_confuse = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+        input_confuse.focus();
         descriptor_confuse.set.call(input_confuse, ${profileNameJSON_confuse});
         input_confuse.dispatchEvent(new Event('input', { bubbles: true }));
         input_confuse.dispatchEvent(new Event('change', { bubbles: true }));
-        input_confuse.blur();
         return input_confuse.value === ${profileNameJSON_confuse};
     })()`);
     if (!referenceFilled_confuse) throw new Error("无法填写描述文件引用名称。");
@@ -1888,7 +1953,7 @@ async function closeCodeMagicDialogs_confuse(debuggee_confuse) {
     for (let attempt_confuse = 0; attempt_confuse < 3; attempt_confuse += 1) {
         const hasDialog_confuse = await evaluate_confuse(
             debuggee_confuse,
-            "Array.from(document.querySelectorAll('[role=\"dialog\"], [class*=\"modal\"]')).some((item_confuse) => item_confuse.offsetParent !== null)"
+            "Array.from(document.querySelectorAll('.modal__window, [role=\"dialog\"], [class*=\"drawer\"]')).some((item_confuse) => item_confuse.offsetParent !== null)"
         );
         if (!hasDialog_confuse) return;
         await sendCommand_confuse(debuggee_confuse, "Input.dispatchKeyEvent", {
