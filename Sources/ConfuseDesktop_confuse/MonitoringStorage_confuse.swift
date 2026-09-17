@@ -1,3 +1,4 @@
+import Darwin
 import Foundation
 
 /// 管理 AppMonitorData 目录、监控配置、私钥副本、历史记录和配置备份。
@@ -48,16 +49,79 @@ final class MonitoringStorage_confuse: @unchecked Sendable {
         return try JSONDecoder().decode(MonitoringConfiguration_confuse.self, from: data_confuse)
     }
 
-    /// 原子保存监控配置，并保留最近十份配置备份。
-    /// - Parameter configuration_confuse: 待保存的完整监控配置。
-    /// - Throws: 编码、备份或写入失败时抛出错误。
-    func saveConfiguration_confuse(_ configuration_confuse: MonitoringConfiguration_confuse) throws {
+    /// 在跨进程文件锁内合并本次变更并原子保存配置，保留最近十份备份。
+    /// - Parameters:
+    ///   - configuration_confuse: 当前实例修改后的配置。
+    ///   - previous_confuse: 当前实例上一次成功读取或写入的配置。
+    /// - Returns: 实际写入磁盘的合并配置。
+    /// - Throws: 加锁、读取、备份、编码或写入失败时抛出错误。
+    func saveConfiguration_confuse(
+        _ configuration_confuse: MonitoringConfiguration_confuse,
+        previous_confuse: MonitoringConfiguration_confuse
+    ) throws -> MonitoringConfiguration_confuse {
+        let lockURL_confuse = rootURL_confuse.appendingPathComponent("config.lock")
+        let descriptor_confuse = Darwin.open(lockURL_confuse.path, O_CREAT | O_RDWR, 0o600)
+        guard descriptor_confuse >= 0 else {
+            throw NSError(domain: "MonitoringStorage_confuse", code: Int(errno),
+                          userInfo: [NSLocalizedDescriptionKey: "监控配置锁文件无法打开。"])
+        }
+        defer { _ = Darwin.close(descriptor_confuse) }
+        guard Darwin.lockf(descriptor_confuse, F_LOCK, 0) == 0 else {
+            throw NSError(domain: "MonitoringStorage_confuse", code: Int(errno),
+                          userInfo: [NSLocalizedDescriptionKey: "监控配置无法加锁。"])
+        }
+        defer { _ = Darwin.lockf(descriptor_confuse, F_ULOCK, 0) }
+
+        var merged_confuse = try loadConfiguration_confuse()
+        let previousApps_confuse = Dictionary(uniqueKeysWithValues: previous_confuse.applications_confuse.map {
+            ($0.appID_confuse, $0)
+        })
+        let editedIDs_confuse = Set(configuration_confuse.applications_confuse.map(\.appID_confuse))
+        merged_confuse.applications_confuse.removeAll { application_confuse in
+            previousApps_confuse[application_confuse.appID_confuse] != nil
+                && !editedIDs_confuse.contains(application_confuse.appID_confuse)
+        }
+        for application_confuse in configuration_confuse.applications_confuse {
+            guard previousApps_confuse[application_confuse.appID_confuse] != application_confuse else { continue }
+            if let index_confuse = merged_confuse.applications_confuse.firstIndex(where: {
+                $0.appID_confuse == application_confuse.appID_confuse
+            }) {
+                merged_confuse.applications_confuse[index_confuse] = application_confuse
+            } else {
+                merged_confuse.applications_confuse.append(application_confuse)
+            }
+        }
+        if configuration_confuse.isMonitoringEnabled_confuse != previous_confuse.isMonitoringEnabled_confuse {
+            merged_confuse.isMonitoringEnabled_confuse = configuration_confuse.isMonitoringEnabled_confuse
+        }
+        if configuration_confuse.proxy_confuse != previous_confuse.proxy_confuse {
+            merged_confuse.proxy_confuse = configuration_confuse.proxy_confuse
+        }
+        if configuration_confuse.isStrictProxy_confuse != previous_confuse.isStrictProxy_confuse {
+            merged_confuse.isStrictProxy_confuse = configuration_confuse.isStrictProxy_confuse
+        }
+        if configuration_confuse.pushPlusToken_confuse != previous_confuse.pushPlusToken_confuse {
+            merged_confuse.pushPlusToken_confuse = configuration_confuse.pushPlusToken_confuse
+        }
+        if configuration_confuse.feishuWebhook_confuse != previous_confuse.feishuWebhook_confuse {
+            merged_confuse.feishuWebhook_confuse = configuration_confuse.feishuWebhook_confuse
+        }
+        if configuration_confuse.defaultInterval_confuse != previous_confuse.defaultInterval_confuse {
+            merged_confuse.defaultInterval_confuse = configuration_confuse.defaultInterval_confuse
+        }
+        if configuration_confuse.reviewInterval_confuse != previous_confuse.reviewInterval_confuse {
+            merged_confuse.reviewInterval_confuse = configuration_confuse.reviewInterval_confuse
+        }
+        if configuration_confuse.approvedInterval_confuse != previous_confuse.approvedInterval_confuse {
+            merged_confuse.approvedInterval_confuse = configuration_confuse.approvedInterval_confuse
+        }
         try backupConfiguration_confuse()
         let encoder_confuse = JSONEncoder()
         encoder_confuse.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
-        let data_confuse = try encoder_confuse.encode(configuration_confuse)
+        let data_confuse = try encoder_confuse.encode(merged_confuse)
         try data_confuse.write(to: configurationURL_confuse, options: [.atomic])
         try setPrivatePermissions_confuse(url_confuse: configurationURL_confuse)
+        return merged_confuse
     }
 
     /// 读取结构化审核记录，并兼容旧版文本日志。
@@ -149,7 +213,7 @@ final class MonitoringStorage_confuse: @unchecked Sendable {
         let formatter_confuse = DateFormatter()
         formatter_confuse.dateFormat = "yyyyMMdd-HHmmss-SSS"
         let backupURL_confuse = backupsURL_confuse
-            .appendingPathComponent("config-\(formatter_confuse.string(from: Date())).json")
+            .appendingPathComponent("config-\(formatter_confuse.string(from: Date()))-\(UUID().uuidString).json")
         try fileManager_confuse.copyItem(at: configurationURL_confuse, to: backupURL_confuse)
         let backupURLs_confuse = try fileManager_confuse.contentsOfDirectory(
             at: backupsURL_confuse,

@@ -25,6 +25,7 @@ final class MonitoringViewModel_confuse: ObservableObject {
     private var monitoringTask_confuse: Task<Void, Never>?
     private var nextDueDates_confuse: [String: Date] = [:]
     private var storage_confuse: MonitoringStorage_confuse?
+    private var savedConfiguration_confuse = MonitoringConfiguration_confuse.default_confuse
 
     /// 读取应用同级监控数据，并恢复上次的自动监控状态。
     init() {
@@ -32,6 +33,7 @@ final class MonitoringViewModel_confuse: ObservableObject {
             let storage_confuse = try MonitoringStorage_confuse()
             self.storage_confuse = storage_confuse
             configuration_confuse = try storage_confuse.loadConfiguration_confuse()
+            savedConfiguration_confuse = configuration_confuse
             settingsDraft_confuse = configuration_confuse
             records_confuse = try storage_confuse.loadRecords_confuse()
             if configuration_confuse.isMonitoringEnabled_confuse && !configuration_confuse.applications_confuse.isEmpty {
@@ -214,9 +216,10 @@ final class MonitoringViewModel_confuse: ObservableObject {
             } else {
                 configuration_confuse.applications_confuse.append(application_confuse)
             }
-            isShowingEditor_confuse = false
-            nextDueDates_confuse.removeAll()
-            saveConfiguration_confuse()
+            if saveConfiguration_confuse() {
+                isShowingEditor_confuse = false
+                nextDueDates_confuse.removeAll()
+            }
         } catch {
             showAlert_confuse(title_confuse: "私钥导入失败", message_confuse: error.localizedDescription)
         }
@@ -536,12 +539,25 @@ final class MonitoringViewModel_confuse: ObservableObject {
         }
     }
 
-    /// 将当前监控配置写入磁盘。
-    private func saveConfiguration_confuse() {
+    /// 合并并保存当前监控配置，失败时恢复最后一次落盘的状态。
+    /// - Returns: 配置成功写入磁盘时返回 true，否则返回 false。
+    @discardableResult
+    private func saveConfiguration_confuse() -> Bool {
         do {
-            try storage_confuse?.saveConfiguration_confuse(configuration_confuse)
+            guard let storage_confuse else {
+                throw NSError(domain: "MonitoringViewModel_confuse", code: 1,
+                              userInfo: [NSLocalizedDescriptionKey: "监控数据目录不可用。"])
+            }
+            let persisted_confuse = try storage_confuse.saveConfiguration_confuse(
+                configuration_confuse, previous_confuse: savedConfiguration_confuse
+            )
+            configuration_confuse = persisted_confuse
+            savedConfiguration_confuse = persisted_confuse
+            return true
         } catch {
+            configuration_confuse = savedConfiguration_confuse
             showAlert_confuse(title_confuse: "配置保存失败", message_confuse: error.localizedDescription)
+            return false
         }
     }
 
