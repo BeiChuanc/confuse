@@ -9,8 +9,14 @@ struct ContentView_confuse: View {
     @StateObject private var materialViewModel_confuse = MaterialAutomationViewModel_confuse()
     @StateObject private var codeMagicViewModel_confuse = CodeMagicAutomationViewModel_confuse()
     @StateObject private var packageAssemblyViewModel_confuse = PackageAssemblyViewModel_confuse()
-    @StateObject private var monitoringViewModel_confuse = MonitoringViewModel_confuse()
+    @ObservedObject private var monitoringViewModel_confuse: MonitoringViewModel_confuse
     @State private var isDropTargeted_confuse = false
+
+    /// 创建主窗口并接收应用级共享的审核监控状态。
+    /// - Parameter monitoringViewModel_confuse: 整个应用共用的审核监控视图模型。
+    init(monitoringViewModel_confuse: MonitoringViewModel_confuse) {
+        self.monitoringViewModel_confuse = monitoringViewModel_confuse
+    }
 
     /// 返回混淆机主界面。
     var body: some View {

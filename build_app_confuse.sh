@@ -4,6 +4,35 @@ set -euo pipefail
 project_path_confuse="$(cd "$(dirname "$0")" && pwd)"
 cd "$project_path_confuse"
 
+template_source_path_confuse="${CONFUSE_SWIFT_TEMPLATE_PATH:-$project_path_confuse/../Swift_One_Work/base_one}"
+template_destination_path_confuse="$project_path_confuse/Sources/ConfuseDesktop_confuse/Resources/SwiftTemplate_confuse"
+if [[ -d "$template_source_path_confuse/base_one" && -d "$template_source_path_confuse/base_one.xcodeproj" ]]; then
+    if ! diff -qr \
+        -x '.DS_Store' \
+        -x '.git' \
+        -x 'Pods' \
+        -x 'xcuserdata' \
+        "$template_source_path_confuse" "$template_destination_path_confuse" >/dev/null 2>&1; then
+        template_backup_root_confuse="$project_path_confuse/.build/template-backups"
+        mkdir -p "$template_backup_root_confuse"
+        template_stage_root_confuse="$(mktemp -d "$project_path_confuse/.build/template-stage.XXXXXX")"
+        template_stage_path_confuse="$template_stage_root_confuse/SwiftTemplate_confuse"
+        template_backup_path_confuse="$template_backup_root_confuse/SwiftTemplate_confuse-$(date '+%Y%m%d-%H%M%S')-$RANDOM"
+        mkdir -p "$template_stage_path_confuse"
+        rsync -a \
+            --exclude '.DS_Store' \
+            --exclude '.git' \
+            --exclude 'Pods' \
+            --exclude 'xcuserdata' \
+            "$template_source_path_confuse/" "$template_stage_path_confuse/"
+        mv "$template_destination_path_confuse" "$template_backup_path_confuse"
+        mv "$template_stage_path_confuse" "$template_destination_path_confuse"
+        rmdir "$template_stage_root_confuse"
+        echo "已同步 Swift 初始化模板：$template_source_path_confuse"
+        echo "旧模板备份：$template_backup_path_confuse"
+    fi
+fi
+
 swift build -c release
 bin_path_confuse="$(swift build -c release --show-bin-path)"
 executable_path_confuse="${bin_path_confuse}/ConfuseDesktop_confuse"

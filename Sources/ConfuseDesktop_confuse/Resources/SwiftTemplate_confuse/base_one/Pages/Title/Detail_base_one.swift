@@ -1,19 +1,10 @@
-
-import Foundation
 import UIKit
-import SnapKit
 
 // MARK: 帖子展示详情页面
 
-class Detail_Base_one: UIViewController {
+/// 帖子详情页面控制器，提供导航管理器使用的独立页面类型并承载页面数据，生命周期沿用系统实现。
+class Detail_base_one: UIViewController {
 
-    var titleModel_Base_one: TitleModel_Base_one?
-    
-    override func viewWillAppear(_ animated: Bool) {
-        super.viewWillAppear(animated)
-    }
-    
-    override func viewDidLoad() {
-        super.viewDidLoad()
-    }
+    var titleModel_base_one: TitleModel_base_one?
+
 }

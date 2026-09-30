@@ -1323,7 +1323,11 @@ async function runCodeMagicTask_confuse(task_confuse) {
             ok_confuse: true
         });
     } finally {
-        await closeCodeMagicDialogs_confuse(target_confuse.debuggee_confuse);
+        try {
+            await closeCodeMagicDialogs_confuse(target_confuse.debuggee_confuse);
+        } catch (_error_confuse) {
+            // 调试连接已经断开时跳过弹窗清理，保留最初的失败原因。
+        }
         await detachDebugger_confuse(target_confuse.debuggee_confuse);
     }
 }
@@ -1372,8 +1376,8 @@ async function acquireCodeMagicTab_confuse() {
         url: "https://codemagic.io/teams/6789fddb55751081aa461152*"
     });
     for (const tab_confuse of tabs_confuse) {
+        const debuggee_confuse = { tabId: tab_confuse.id };
         try {
-            const debuggee_confuse = { tabId: tab_confuse.id };
             await attachDebugger_confuse(debuggee_confuse);
             await sendCommand_confuse(debuggee_confuse, "Page.enable");
             await sendCommand_confuse(debuggee_confuse, "Runtime.enable");
@@ -1381,6 +1385,7 @@ async function acquireCodeMagicTab_confuse() {
             await activateTab_confuse(tab_confuse);
             return { tab_confuse: tab_confuse, debuggee_confuse: debuggee_confuse };
         } catch (_error_confuse) {
+            await detachDebugger_confuse(debuggee_confuse);
             continue;
         }
     }
@@ -1441,7 +1446,7 @@ async function expandCodeMagicSection_confuse(debuggee_confuse, title_confuse, m
     );
     if (alreadyExpanded_confuse) return;
     const titleJSON_confuse = JSON.stringify(title_confuse);
-    const clicked_confuse = await evaluate_confuse(debuggee_confuse, `(() => {
+    const clickPoint_confuse = await evaluate_confuse(debuggee_confuse, `(() => {
         const visible_confuse = (item_confuse) => !!item_confuse
             && !!(item_confuse.offsetWidth || item_confuse.offsetHeight || item_confuse.getClientRects().length);
         const title_confuse = Array.from(document.querySelectorAll('*')).find((item_confuse) =>
@@ -1449,14 +1454,38 @@ async function expandCodeMagicSection_confuse(debuggee_confuse, title_confuse, m
                 && item_confuse.children.length === 0
                 && String(item_confuse.textContent || '').trim() === ${titleJSON_confuse}
         );
-        const trigger_confuse = title_confuse?.closest('button, [role="button"]')
+        const trigger_confuse = title_confuse?.closest('.expand-item, button, [role="button"]')
+            || title_confuse?.closest('.teams-expand-content')
             || title_confuse?.parentElement;
-        if (!trigger_confuse) return false;
+        if (!trigger_confuse) return null;
         trigger_confuse.scrollIntoView({ block: 'center' });
-        trigger_confuse.click();
-        return true;
+        const rect_confuse = trigger_confuse.getBoundingClientRect();
+        if (!rect_confuse.width || !rect_confuse.height) return null;
+        return {
+            x_confuse: Math.max(rect_confuse.left + 1, rect_confuse.right - 28),
+            y_confuse: rect_confuse.top + rect_confuse.height / 2
+        };
     })()`);
-    if (!clicked_confuse) throw new Error(`无法展开网页分组：${title_confuse}。`);
+    if (!clickPoint_confuse) throw new Error(`无法展开网页分组：${title_confuse}。`);
+    await sendCommand_confuse(debuggee_confuse, "Input.dispatchMouseEvent", {
+        type: "mouseMoved",
+        x: clickPoint_confuse.x_confuse,
+        y: clickPoint_confuse.y_confuse
+    });
+    await sendCommand_confuse(debuggee_confuse, "Input.dispatchMouseEvent", {
+        type: "mousePressed",
+        x: clickPoint_confuse.x_confuse,
+        y: clickPoint_confuse.y_confuse,
+        button: "left",
+        clickCount: 1
+    });
+    await sendCommand_confuse(debuggee_confuse, "Input.dispatchMouseEvent", {
+        type: "mouseReleased",
+        x: clickPoint_confuse.x_confuse,
+        y: clickPoint_confuse.y_confuse,
+        button: "left",
+        clickCount: 1
+    });
     await waitForExpression_confuse(
         debuggee_confuse,
         `Array.from(document.querySelectorAll('*')).some((item_confuse) => item_confuse.offsetParent !== null && String(item_confuse.textContent || '').trim() === ${markerJSON_confuse})`,
@@ -1477,7 +1506,16 @@ async function clickCodeMagicText_confuse(debuggee_confuse, text_confuse, scopeM
     const clicked_confuse = await evaluate_confuse(debuggee_confuse, `(() => {
         const visible_confuse = (item_confuse) => !!item_confuse
             && !!(item_confuse.offsetWidth || item_confuse.offsetHeight || item_confuse.getClientRects().length);
-        const controlSelector_confuse = 'button, a, [role="button"], [role="tab"], .tab';
+        const controlSelector_confuse = [
+            'button',
+            'a',
+            '[role="button"]',
+            '[role="tab"]',
+            '[role="option"]',
+            '[role="menuitem"]',
+            '.tab',
+            '.tab-select__item'
+        ].join(', ');
         const scopes_confuse = Array.from(document.querySelectorAll('.modal__window, [role="dialog"], [class*="drawer"], section, main, body'))
             .filter(visible_confuse);
         const scope_confuse = ${scopeJSON_confuse}
@@ -2483,8 +2521,50 @@ function detachDebugger_confuse(debuggee_confuse) {
     });
 }
 
-/** 发送一条 Chrome DevTools 命令。 */
-function sendCommand_confuse(debuggee_confuse, method_confuse, parameters_confuse = {}) {
+/**
+ * 发送一条 Chrome DevTools 命令，连接意外断开时自动恢复一次。
+ * 参数：调试目标、命令名称和可选命令参数。
+ * 返回值：DevTools 命令返回的对象。
+ * 异常：首次命令和自动重连均失败时抛出中文错误。
+ */
+async function sendCommand_confuse(debuggee_confuse, method_confuse, parameters_confuse = {}) {
+    try {
+        return await sendCommandOnce_confuse(debuggee_confuse, method_confuse, parameters_confuse);
+    } catch (error_confuse) {
+        if (!isDebuggerDetachedError_confuse(error_confuse)) throw error_confuse;
+        try {
+            await attachDebugger_confuse(debuggee_confuse);
+            await sendCommandOnce_confuse(debuggee_confuse, "Page.enable");
+            await sendCommandOnce_confuse(debuggee_confuse, "Runtime.enable");
+            await sendCommandOnce_confuse(debuggee_confuse, "DOM.enable");
+            return await sendCommandOnce_confuse(debuggee_confuse, method_confuse, parameters_confuse);
+        } catch (reconnectError_confuse) {
+            throw new Error(
+                `浏览器调试连接已断开，自动重连失败：${reconnectError_confuse.message || "未知错误"}`
+            );
+        }
+    }
+}
+
+/**
+ * 判断 DevTools 错误是否表示当前标签页已经失去调试连接。
+ * 参数：error_confuse 为 Chrome API 返回的错误。
+ * 返回值：需要重新附加调试器时返回 true。
+ */
+function isDebuggerDetachedError_confuse(error_confuse) {
+    const message_confuse = String(error_confuse?.message || error_confuse || "").toLowerCase();
+    return message_confuse.includes("debugger is not attached")
+        || message_confuse.includes("not attached to the tab")
+        || message_confuse.includes("detached while handling command");
+}
+
+/**
+ * 不执行重连地发送一次 Chrome DevTools 命令。
+ * 参数：调试目标、命令名称和可选命令参数。
+ * 返回值：Chrome 返回的命令结果对象。
+ * 异常：Chrome 拒绝命令或调试目标失效时抛出错误。
+ */
+function sendCommandOnce_confuse(debuggee_confuse, method_confuse, parameters_confuse = {}) {
     return new Promise((resolve_confuse, reject_confuse) => {
         chrome.debugger.sendCommand(
             debuggee_confuse,

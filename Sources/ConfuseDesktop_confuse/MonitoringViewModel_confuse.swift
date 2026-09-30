@@ -312,9 +312,12 @@ final class MonitoringViewModel_confuse: ObservableObject {
         nextDueDates_confuse.removeAll()
         saveConfiguration_confuse()
         monitoringTask_confuse = Task { [weak self] in
-            guard let self_confuse = self else { return }
             while !Task.isCancelled {
-                await self_confuse.runCycle_confuse(force_confuse: false)
+                if let self_confuse = self {
+                    await self_confuse.runCycle_confuse(force_confuse: false)
+                } else {
+                    return
+                }
                 do {
                     try await Task.sleep(nanoseconds: 30_000_000_000)
                 } catch {
@@ -464,6 +467,17 @@ final class MonitoringViewModel_confuse: ObservableObject {
             interval_confuse(for: result_confuse.state_confuse)
         )
         if didChange_confuse {
+            let shouldNotify_confuse: Bool
+            do {
+                shouldNotify_confuse = try storage_confuse?.claimStatusNotification_confuse(
+                    appID_confuse: appID_confuse,
+                    state_confuse: result_confuse.state_confuse
+                ) ?? false
+            } catch {
+                showAlert_confuse(title_confuse: "通知去重失败", message_confuse: error.localizedDescription)
+                return
+            }
+            guard shouldNotify_confuse else { return }
             let title_confuse = "\(result_confuse.name_confuse) 状态变化"
             let message_confuse = "版本 \(result_confuse.version_confuse)：\(result_confuse.label_confuse)"
             let configuration_confuse = configuration_confuse

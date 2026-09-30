@@ -1,16 +1,8 @@
-import Foundation
 import UIKit
-import SnapKit
 
 // MARK: 消息列表页面
 
-class MessageList_Base_one: UIViewController {
-    
-    override func viewWillAppear(_ animated: Bool) {
-        super.viewWillAppear(animated)
-    }
-    
-    override func viewDidLoad() {
-        super.viewDidLoad()
-    }
+/// 会话列表页面控制器，提供导航管理器使用的独立页面类型并承载页面数据，生命周期沿用系统实现。
+class MessageList_base_one: UIViewController {
+
 }

@@ -32,7 +32,7 @@ enum ProjectInitializationError_confuse: LocalizedError {
 enum ProjectInitializationService_confuse {
     private static let TEMPLATE_PROJECT_NAME_CONFUSE = "base_one"
     private static let MODULE_NAMES_CONFUSE = [
-        "Data", "Extension", "Model", "Pages", "Route", "Utils", "ViewModel", "Views"
+        "Config", "Data", "Extension", "Model", "Pages", "Route", "Utils", "ViewModel", "Views"
     ]
     private static let ASSET_FOLDER_NAMES_CONFUSE = ["Data", "User", "Pro", "Store", "App"]
 
@@ -188,15 +188,13 @@ enum ProjectInitializationService_confuse {
     /// - Returns: 可读取的模板目录 URL。
     /// - Throws: 打包资源中不存在模板目录时抛出错误。
     private static func templateDirectoryURL_confuse() throws -> URL {
+        guard let resourceURL_confuse = Bundle.module.resourceURL else {
+            throw ProjectInitializationError_confuse.templateMissing_confuse
+        }
         let candidates_confuse = [
-            Bundle.module.url(
-                forResource: "SwiftTemplate_confuse",
-                withExtension: nil,
-                subdirectory: "Resources"
-            ),
-            Bundle.module.resourceURL?.appendingPathComponent("Resources/SwiftTemplate_confuse", isDirectory: true),
-            Bundle.module.resourceURL?.appendingPathComponent("SwiftTemplate_confuse", isDirectory: true)
-        ].compactMap { $0 }
+            resourceURL_confuse.appendingPathComponent("Resources/SwiftTemplate_confuse", isDirectory: true),
+            resourceURL_confuse.appendingPathComponent("SwiftTemplate_confuse", isDirectory: true)
+        ]
         guard let templateURL_confuse = candidates_confuse.first(where: {
             FileManager.default.fileExists(atPath: $0.path)
         }) else {
@@ -365,7 +363,7 @@ enum ProjectInitializationService_confuse {
         try data_confuse.write(to: informationURL_confuse, options: [.atomic])
     }
 
-    /// 复制指定业务目录和模板应用代理。
+    /// 复制指定业务目录和模板应用代理，并兼容新旧模板的应用代理文件名。
     /// - Parameters:
     ///   - templateURL_confuse: 内置模板目录。
     ///   - destinationRootURL_confuse: 新项目根目录。
@@ -379,7 +377,7 @@ enum ProjectInitializationService_confuse {
         let fileManager_confuse = FileManager.default
         let templateSourceURL_confuse = templateURL_confuse.appendingPathComponent(TEMPLATE_PROJECT_NAME_CONFUSE)
         let destinationSourceURL_confuse = destinationRootURL_confuse.appendingPathComponent(projectName_confuse)
-        for itemName_confuse in MODULE_NAMES_CONFUSE + ["AppDelegate.swift"] {
+        for itemName_confuse in MODULE_NAMES_CONFUSE {
             let sourceURL_confuse = templateSourceURL_confuse.appendingPathComponent(itemName_confuse)
             guard fileManager_confuse.fileExists(atPath: sourceURL_confuse.path) else {
                 throw ProjectInitializationError_confuse.invalidTemplate_confuse
@@ -389,6 +387,16 @@ enum ProjectInitializationService_confuse {
                 to: destinationSourceURL_confuse.appendingPathComponent(itemName_confuse)
             )
         }
+        let appDelegateNames_confuse = ["AppDelegate_base_one.swift", "AppDelegate.swift"]
+        guard let appDelegateURL_confuse = appDelegateNames_confuse
+            .map({ templateSourceURL_confuse.appendingPathComponent($0) })
+            .first(where: { fileManager_confuse.fileExists(atPath: $0.path) }) else {
+            throw ProjectInitializationError_confuse.invalidTemplate_confuse
+        }
+        try fileManager_confuse.copyItem(
+            at: appDelegateURL_confuse,
+            to: destinationSourceURL_confuse.appendingPathComponent(appDelegateURL_confuse.lastPathComponent)
+        )
     }
 
     /// 在资源目录中创建 Data、User、Pro、Store 和 App 五个实体文件夹。

@@ -9,6 +9,7 @@ final class MonitoringStorage_confuse: @unchecked Sendable {
     let backupsURL_confuse: URL
     private let configurationURL_confuse: URL
     private let recordsURL_confuse: URL
+    private let notificationStatesURL_confuse: URL
     private let fileManager_confuse: FileManager
 
     /// 创建监控存储并确保所需目录均可写。
@@ -22,6 +23,7 @@ final class MonitoringStorage_confuse: @unchecked Sendable {
         backupsURL_confuse = self.rootURL_confuse.appendingPathComponent("backups", isDirectory: true)
         configurationURL_confuse = self.rootURL_confuse.appendingPathComponent("config.json")
         recordsURL_confuse = logsURL_confuse.appendingPathComponent("records.json")
+        notificationStatesURL_confuse = self.rootURL_confuse.appendingPathComponent("notification-states.json")
         try ensureDirectories_confuse()
     }
 
@@ -122,6 +124,44 @@ final class MonitoringStorage_confuse: @unchecked Sendable {
         try data_confuse.write(to: configurationURL_confuse, options: [.atomic])
         try setPrivatePermissions_confuse(url_confuse: configurationURL_confuse)
         return merged_confuse
+    }
+
+    /// 原子登记应用的最新通知状态，防止多个窗口或进程重复发送同一状态。
+    /// - Parameters:
+    ///   - appID_confuse: Apple 数字 App ID。
+    ///   - state_confuse: 本次准备通知的 Apple 原始审核状态。
+    /// - Returns: 状态与上次通知不同时返回 true；已发送过相同状态时返回 false。
+    /// - Throws: 锁文件、去重文件读取或写入失败时抛出文件系统错误。
+    func claimStatusNotification_confuse(
+        appID_confuse: String,
+        state_confuse: String
+    ) throws -> Bool {
+        let lockURL_confuse = rootURL_confuse.appendingPathComponent("notification-states.lock")
+        let descriptor_confuse = Darwin.open(lockURL_confuse.path, O_CREAT | O_RDWR, 0o600)
+        guard descriptor_confuse >= 0 else {
+            throw NSError(domain: "MonitoringStorage_confuse", code: Int(errno),
+                          userInfo: [NSLocalizedDescriptionKey: "通知状态锁文件无法打开。"])
+        }
+        defer { _ = Darwin.close(descriptor_confuse) }
+        guard Darwin.lockf(descriptor_confuse, F_LOCK, 0) == 0 else {
+            throw NSError(domain: "MonitoringStorage_confuse", code: Int(errno),
+                          userInfo: [NSLocalizedDescriptionKey: "通知状态无法加锁。"])
+        }
+        defer { _ = Darwin.lockf(descriptor_confuse, F_ULOCK, 0) }
+
+        var states_confuse: [String: String] = [:]
+        if fileManager_confuse.fileExists(atPath: notificationStatesURL_confuse.path) {
+            let data_confuse = try Data(contentsOf: notificationStatesURL_confuse)
+            states_confuse = try JSONDecoder().decode([String: String].self, from: data_confuse)
+        }
+        guard states_confuse[appID_confuse] != state_confuse else { return false }
+        states_confuse[appID_confuse] = state_confuse
+        let encoder_confuse = JSONEncoder()
+        encoder_confuse.outputFormatting = [.prettyPrinted, .sortedKeys]
+        let data_confuse = try encoder_confuse.encode(states_confuse)
+        try data_confuse.write(to: notificationStatesURL_confuse, options: [.atomic])
+        try setPrivatePermissions_confuse(url_confuse: notificationStatesURL_confuse)
+        return true
     }
 
     /// 读取结构化审核记录，并兼容旧版文本日志。

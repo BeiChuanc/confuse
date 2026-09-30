@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "App Tools 浏览器助手",
   "description": "连接 App Tools，在当前 Chrome 中读取资料、生成协议并配置 Codemagic。",
-  "version": "1.4.4",
+  "version": "1.4.7",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEApC831p5jEb7YkhYa0Tzq72SNzCPbrAexS09cI2046Pb/ISWo3wOJGYZc0338uSloHWFALL7Ck9HUQgU+jbMgkTm0RcfiQF32tfpsK+lT2DjU0AdLn6vtVwHcbZrOtZJEOtSWrbtvu0tbV6z9xy6i7xjAs8kptL7xRwKNDF7UBzbrilD5OMp3QKrBacLT471RBFqxN7pMi3OAbDH5jD6XbyfROshqvUwZM72EHqvEiO/eKvjnLa8piMdqlpSJMgyma1OG/wD5AwjpvP4sXAM24HGT4GSCOdT31zVY92oGX3qjzLXX1lSZ0jk5SCSwax7NZJ+9jQ4DX10ZW+gfmQK0cQIDAQAB",
   "permissions": [
     "debugger",

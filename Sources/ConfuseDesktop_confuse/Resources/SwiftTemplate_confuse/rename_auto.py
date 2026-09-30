@@ -51,14 +51,14 @@ def detect_swift_new_name_project1(project_dir_project1):
     参数:
         project_dir_project1: 项目根目录路径
     返回:
-        保留用户输入大小写的项目名称字符串
+        项目名称字符串（小写形式）
     """
     try:
         for item_project1 in os.listdir(project_dir_project1):
             if item_project1.endswith('.xcodeproj'):
                 project_name_project1 = item_project1.replace('.xcodeproj', '')
                 print(f"从 .xcodeproj 检测到项目名: {project_name_project1}")
-                return project_name_project1
+                return project_name_project1.lower()
         return None
     except Exception as e_project1:
         print(f"检测 Swift 项目名失败: {e_project1}")
@@ -223,21 +223,18 @@ def process_swift_project_project1(project_dir_project1):
     
     # 1. 检测新项目名
     print("步骤 1: 检测新项目名...")
-    project_name_project1 = detect_swift_new_name_project1(project_dir_project1)
-    if not project_name_project1:
+    new_name_project1 = detect_swift_new_name_project1(project_dir_project1)
+    if not new_name_project1:
         print("✗ 无法检测新项目名，退出")
         return False
-
-    # 项目目录保留用户输入的大小写，源码标识后缀统一使用小写。
-    new_name_project1 = project_name_project1.lower()
     
     # 确定源码目录（与项目名同名的目录）
-    source_dir_name_project1 = project_name_project1
-    # 优先按工程名原始大小写寻找源码目录，并兼容旧模板命名。
+    source_dir_name_project1 = new_name_project1
+    # 尝试找到源码目录（可能是小写或首字母大写）
     possible_dirs_project1 = [
-        source_dir_name_project1,
-        source_dir_name_project1.capitalize(),
-        source_dir_name_project1.lower()
+        new_name_project1,
+        new_name_project1.capitalize(),
+        new_name_project1.lower()
     ]
     
     source_dir_project1 = None

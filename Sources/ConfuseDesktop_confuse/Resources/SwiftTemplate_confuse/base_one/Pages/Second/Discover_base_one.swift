@@ -1,16 +1,8 @@
-import Foundation
 import UIKit
-import SnapKit
 
 // MARK: 发现页
 
-class Discover_Base_one: UIViewController {
-    
-    override func viewWillAppear(_ animated: Bool) {
-        super.viewWillAppear(animated)
-    }
-    
-    override func viewDidLoad() {
-        super.viewDidLoad()
-    }
+/// 发现页面控制器，提供导航管理器使用的独立页面类型并承载页面数据，生命周期沿用系统实现。
+class Discover_base_one: UIViewController {
+
 }

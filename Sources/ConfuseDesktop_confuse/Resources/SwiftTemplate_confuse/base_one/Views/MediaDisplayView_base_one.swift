@@ -2,121 +2,114 @@ import Foundation
 import UIKit
 import SnapKit
 import Kingfisher
-import AVFoundation
 
 // MARK: 媒体展示组件
 
-/// 媒体类型枚举
-enum MediaType_Base_one {
-    case image_Base_one
-    case video_Base_one
-    case none_Base_one
-}
-
-/// 媒体展示视图
-/// 功能：展示图片或视频封面，支持 SF Symbols、Assets、网络图片、本地文件及视频缩略图
-/// 设计：圆角、占位符、视频播放图标
-class MediaDisplayView_Base_one: UIView {
+/// 媒体展示视图，通过共享加载器渲染图片或视频封面，并提供占位状态。
+class MediaDisplayView_base_one: UIView {
 
     // MARK: - 静态常量
 
     /// 渐变色配置（用于 SF Symbols 背景，按哈希值循环选取）
-    private static let gradientColors_Base_one: [(UIColor, UIColor)] = [
-        (UIColor(hexstring_Base_one: "#667eea"), UIColor(hexstring_Base_one: "#764ba2")),
-        (UIColor(hexstring_Base_one: "#f093fb"), UIColor(hexstring_Base_one: "#f5576c")),
-        (UIColor(hexstring_Base_one: "#4facfe"), UIColor(hexstring_Base_one: "#00f2fe")),
-        (UIColor(hexstring_Base_one: "#43e97b"), UIColor(hexstring_Base_one: "#38f9d7")),
-        (UIColor(hexstring_Base_one: "#fa709a"), UIColor(hexstring_Base_one: "#fee140"))
+    private static let gradientColors_base_one: [(UIColor, UIColor)] = [
+        (UIColor(hexstring_base_one: "#667eea"), UIColor(hexstring_base_one: "#764ba2")),
+        (UIColor(hexstring_base_one: "#f093fb"), UIColor(hexstring_base_one: "#f5576c")),
+        (UIColor(hexstring_base_one: "#4facfe"), UIColor(hexstring_base_one: "#00f2fe")),
+        (UIColor(hexstring_base_one: "#43e97b"), UIColor(hexstring_base_one: "#38f9d7")),
+        (UIColor(hexstring_base_one: "#fa709a"), UIColor(hexstring_base_one: "#fee140")),
     ]
 
     /// 占位符渐变色
-    private static let placeholderGradientColors_Base_one: [CGColor] = [
-        UIColor(hexstring_Base_one: "#667eea").withAlphaComponent(0.3).cgColor,
-        UIColor(hexstring_Base_one: "#764ba2").withAlphaComponent(0.3).cgColor
+    private static let placeholderGradientColors_base_one: [CGColor] = [
+        UIColor(hexstring_base_one: "#667eea", alpha_base_one: 0.3).cgColor,
+        UIColor(hexstring_base_one: "#764ba2", alpha_base_one: 0.3).cgColor,
     ]
 
     // MARK: - UI组件
 
-    private let imageView_Base_one: UIImageView = {
-        let v = UIImageView()
-        v.contentMode = .scaleAspectFill
-        v.clipsToBounds = true
-        v.backgroundColor = UIColor(hexstring_Base_one: "#F7FAFC")
-        v.isUserInteractionEnabled = true
-        return v
+    private let imageView_base_one: UIImageView = {
+        let view_base_one = UIImageView()
+        view_base_one.contentMode = .scaleAspectFill
+        view_base_one.clipsToBounds = true
+        view_base_one.backgroundColor = UIColor(hexstring_base_one: "#F7FAFC")
+        view_base_one.isUserInteractionEnabled = true
+        return view_base_one
     }()
 
     /// 系统图标容器（不拦截触摸）
-    private let iconContainerView_Base_one: UIView = {
-        let v = UIView()
-        v.isUserInteractionEnabled = false
-        return v
+    private let iconContainerView_base_one: UIView = {
+        let view_base_one = UIView()
+        view_base_one.isUserInteractionEnabled = false
+        return view_base_one
     }()
 
     /// 视频播放遮罩
-    private let playIconView_Base_one: UIView = {
-        let v = UIView()
-        v.backgroundColor = UIColor.black.withAlphaComponent(0.6)
-        v.layer.cornerRadius = 30
-        v.isHidden = true
-        return v
+    private let playIconView_base_one: UIView = {
+        let view_base_one = UIView()
+        view_base_one.backgroundColor = UIColor.black.withAlphaComponent(0.6)
+        view_base_one.layer.cornerRadius = 30
+        view_base_one.isHidden = true
+        return view_base_one
     }()
 
-    private let playIconImageView_Base_one: UIImageView = {
-        let v = UIImageView()
-        v.image = UIImage(systemName: "play.fill")
-        v.tintColor = .white
-        v.contentMode = .scaleAspectFit
-        return v
+    private let playIconImageView_base_one: UIImageView = {
+        let view_base_one = UIImageView()
+        view_base_one.image = UIImage(systemName: "play.fill")
+        view_base_one.tintColor = .white
+        view_base_one.contentMode = .scaleAspectFit
+        return view_base_one
     }()
 
     /// 无媒体时的占位图标
-    private let placeholderIconView_Base_one: UIImageView = {
-        let v = UIImageView()
-        v.image = UIImage(systemName: "photo.on.rectangle.angled")
-        v.tintColor = UIColor(hexstring_Base_one: "#A0AEC0")
-        v.contentMode = .scaleAspectFit
-        return v
+    private let placeholderIconView_base_one: UIImageView = {
+        let view_base_one = UIImageView()
+        view_base_one.image = UIImage(systemName: "photo.on.rectangle.angled")
+        view_base_one.tintColor = UIColor(hexstring_base_one: "#A0AEC0")
+        view_base_one.contentMode = .scaleAspectFit
+        return view_base_one
     }()
 
     // MARK: - 属性
 
-    private var mediaType_Base_one: MediaType_Base_one = .none_Base_one
+    private var mediaType_base_one: MediaType_base_one = .none_base_one
 
     // MARK: - 初始化
 
-    override init(frame: CGRect) {
-        super.init(frame: frame)
-        setupUI_Base_one()
+    /// 按指定位置和尺寸创建媒体视图。
+    override init(frame frame_base_one: CGRect) {
+        super.init(frame: frame_base_one)
+        setupUI_base_one()
     }
 
-    required init?(coder: NSCoder) {
-        fatalError("init(coder:) has not been implemented")
+    /// 仅支持代码创建；归档初始化时终止运行。
+    required init?(coder coder_base_one: NSCoder) {
+        fatalError("不支持通过归档初始化此视图")
     }
 
     // MARK: - UI设置
 
-    private func setupUI_Base_one() {
+    /// 搭建当前组件的控件层级与布局。
+    private func setupUI_base_one() {
         layer.cornerRadius = 12
         clipsToBounds = true
 
-        addSubview(imageView_Base_one)
-        addSubview(iconContainerView_Base_one)
-        addSubview(placeholderIconView_Base_one)
-        addSubview(playIconView_Base_one)
-        playIconView_Base_one.addSubview(playIconImageView_Base_one)
+        addSubview(imageView_base_one)
+        addSubview(iconContainerView_base_one)
+        addSubview(placeholderIconView_base_one)
+        addSubview(playIconView_base_one)
+        playIconView_base_one.addSubview(playIconImageView_base_one)
 
-        imageView_Base_one.snp.makeConstraints { $0.edges.equalToSuperview() }
-        iconContainerView_Base_one.snp.makeConstraints { $0.edges.equalToSuperview() }
-        placeholderIconView_Base_one.snp.makeConstraints {
+        imageView_base_one.snp.makeConstraints { $0.edges.equalToSuperview() }
+        iconContainerView_base_one.snp.makeConstraints { $0.edges.equalToSuperview() }
+        placeholderIconView_base_one.snp.makeConstraints {
             $0.center.equalToSuperview()
             $0.width.height.equalTo(48)
         }
-        playIconView_Base_one.snp.makeConstraints {
+        playIconView_base_one.snp.makeConstraints {
             $0.center.equalToSuperview()
             $0.width.height.equalTo(60)
         }
-        playIconImageView_Base_one.snp.makeConstraints {
+        playIconImageView_base_one.snp.makeConstraints {
             $0.center.equalToSuperview()
             $0.width.height.equalTo(28)
         }
@@ -125,211 +118,145 @@ class MediaDisplayView_Base_one: UIView {
     // MARK: - 公共方法
 
     /// 直接展示 UIImage（相册选图后使用，无需路径）
-    /// 参数：
-    /// - image_Base_one: 要展示的图片对象
-    func configureWithImage_Base_one(image_Base_one: UIImage) {
-        mediaType_Base_one = .image_Base_one
-        clearOldContent_Base_one()
-        imageView_Base_one.image = image_Base_one
-        placeholderIconView_Base_one.isHidden = true
-        playIconView_Base_one.isHidden = true
+    func configureWithImage_base_one(image_base_one: UIImage) {
+        mediaType_base_one = .image_base_one
+        clearOldContent_base_one()
+        imageView_base_one.image = image_base_one
+        placeholderIconView_base_one.isHidden = true
+        playIconView_base_one.isHidden = true
     }
 
-    /// 配置媒体展示
-    /// 参数：
-    /// - mediaPath_Base_one: 媒体路径（nil 或空字符串时显示占位符）
-    /// - isVideo_Base_one: 是否为视频，默认 false
-    func configure_Base_one(mediaPath_Base_one: String?, isVideo_Base_one: Bool = false) {
-        guard let path_Base_one = mediaPath_Base_one, !path_Base_one.isEmpty else {
-            showPlaceholder_Base_one()
+    /// 按媒体路径和视频标记配置展示；路径为空时显示占位符。
+    func configure_base_one(mediaPath_base_one: String?, isVideo_base_one: Bool = false) {
+        guard let path_base_one = mediaPath_base_one, !path_base_one.isEmpty else {
+            showPlaceholder_base_one()
             return
         }
-        mediaType_Base_one = isVideo_Base_one ? .video_Base_one : .image_Base_one
-        playIconView_Base_one.isHidden = !isVideo_Base_one
-        loadMedia_Base_one(path_Base_one: path_Base_one, isVideo_Base_one: isVideo_Base_one)
+        mediaType_base_one = isVideo_base_one ? .video_base_one : .image_base_one
+        playIconView_base_one.isHidden = !isVideo_base_one
+        loadMedia_base_one(path_base_one: path_base_one)
     }
 
     // MARK: - 私有方法 - 媒体加载
 
-    /// 按优先级依次尝试各来源加载媒体
-    private func loadMedia_Base_one(path_Base_one: String, isVideo_Base_one: Bool) {
-        // 1. SF Symbols
-        if let sysImg_Base_one = UIImage(systemName: path_Base_one) {
-            loadSystemIcon_Base_one(image_Base_one: sysImg_Base_one, path_Base_one: path_Base_one)
-            return
+    /// 按资源路径应用解析结果；不可用时显示占位符。
+    private func loadMedia_base_one(path_base_one: String) {
+        switch MediaResourceLoader_base_one.displaySource_base_one(path_base_one: path_base_one) {
+        case .systemIcon_base_one(let image_base_one):
+            loadSystemIcon_base_one(image_base_one: image_base_one, path_base_one: path_base_one)
+        case .image_base_one(let image_base_one):
+            loadImageSuccess_base_one(image_base_one: image_base_one)
+        case .network_base_one(let url_base_one):
+            loadNetworkImage_base_one(url_base_one: url_base_one)
+        case .video_base_one(let url_base_one):
+            showVideoThumbnail_base_one(url_base_one: url_base_one)
+        case .unavailable_base_one:
+            showPlaceholder_base_one()
         }
-
-        // 2. Assets
-        if let assetImg_Base_one = UIImage(named: path_Base_one) {
-            loadImageSuccess_Base_one(image_Base_one: assetImg_Base_one)
-            return
-        }
-
-        // 3. 网络图片
-        if path_Base_one.hasPrefix("http://") || path_Base_one.hasPrefix("https://") {
-            loadNetworkImage_Base_one(urlString_Base_one: path_Base_one)
-            return
-        }
-
-        let docsDir_Base_one = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-
-        // 4. 文档目录（文件名）
-        let docFile_Base_one = docsDir_Base_one.appendingPathComponent(path_Base_one)
-        if let img_Base_one = UIImage(contentsOfFile: docFile_Base_one.path) {
-            loadImageSuccess_Base_one(image_Base_one: img_Base_one)
-            print("✅ 从文档目录加载媒体: \(path_Base_one)")
-            return
-        }
-
-        // 5. 完整本地路径
-        if let img_Base_one = UIImage(contentsOfFile: path_Base_one) {
-            loadImageSuccess_Base_one(image_Base_one: img_Base_one)
-            return
-        }
-
-        // 6. Bundle 视频
-        if let url_Base_one = Self.bundleVideoURL_Base_one(named: path_Base_one) {
-            showVideoThumbnail_Base_one(url_Base_one: url_Base_one)
-            return
-        }
-
-        // 7. 文档目录视频
-        for ext_Base_one in ["mp4", "mov", "m4v"] {
-            let videoFile_Base_one = docsDir_Base_one.appendingPathComponent("\(path_Base_one).\(ext_Base_one)")
-            if FileManager.default.fileExists(atPath: videoFile_Base_one.path) {
-                showVideoThumbnail_Base_one(url_Base_one: videoFile_Base_one)
-                return
-            }
-        }
-
-        // 8. 所有来源均失败
-        print("⚠️ 无法加载媒体: \(path_Base_one)")
-        showPlaceholder_Base_one()
     }
 
     /// 清理旧内容（图片、渐变图层、图标子视图）
-    private func clearOldContent_Base_one() {
-        imageView_Base_one.image = nil
-        imageView_Base_one.layer.sublayers?.removeAll()
-        iconContainerView_Base_one.subviews.forEach { $0.removeFromSuperview() }
+    private func clearOldContent_base_one() {
+        imageView_base_one.image = nil
+        imageView_base_one.layer.sublayers?.removeAll()
+        iconContainerView_base_one.subviews.forEach { $0.removeFromSuperview() }
     }
 
     /// 展示 SF Symbol 图标（带哈希选色渐变背景）
-    private func loadSystemIcon_Base_one(image_Base_one: UIImage, path_Base_one: String) {
-        clearOldContent_Base_one()
+    private func loadSystemIcon_base_one(image_base_one: UIImage, path_base_one: String) {
+        clearOldContent_base_one()
 
-        let gradient_Base_one = Self.gradientColors_Base_one[abs(path_Base_one.hashValue) % Self.gradientColors_Base_one.count]
-        addGradientLayer_Base_one(colors_Base_one: [gradient_Base_one.0.cgColor, gradient_Base_one.1.cgColor])
+        let gradient_base_one = Self.gradientColors_base_one[
+            abs(path_base_one.hashValue) % Self.gradientColors_base_one.count]
+        addGradientLayer_base_one(colors_base_one: [gradient_base_one.0.cgColor, gradient_base_one.1.cgColor])
 
-        let icon_Base_one = UIImageView(image: image_Base_one)
-        icon_Base_one.tintColor = .white
-        icon_Base_one.contentMode = .scaleAspectFit
-        icon_Base_one.alpha = 0.9
-        iconContainerView_Base_one.addSubview(icon_Base_one)
-        icon_Base_one.snp.makeConstraints {
+        let icon_base_one = UIImageView(image: image_base_one)
+        icon_base_one.tintColor = .white
+        icon_base_one.contentMode = .scaleAspectFit
+        icon_base_one.alpha = 0.9
+        iconContainerView_base_one.addSubview(icon_base_one)
+        icon_base_one.snp.makeConstraints {
             $0.center.equalToSuperview()
             $0.width.height.equalTo(80)
         }
-        placeholderIconView_Base_one.isHidden = true
+        placeholderIconView_base_one.isHidden = true
     }
 
-    /// 使用 Kingfisher 加载网络图片
-    private func loadNetworkImage_Base_one(urlString_Base_one: String) {
-        clearOldContent_Base_one()
-        if let url_Base_one = URL(string: urlString_Base_one) {
-            imageView_Base_one.kf.setImage(
-                with: url_Base_one,
-                placeholder: createPlaceholderImage_Base_one(),
+    /// 渲染网络图片；地址为空时保留清理后的状态，加载失败时保留占位图。
+    private func loadNetworkImage_base_one(url_base_one: URL?) {
+        clearOldContent_base_one()
+        if let url_base_one {
+            imageView_base_one.kf.setImage(
+                with: url_base_one,
+                placeholder: createPlaceholderImage_base_one(),
                 options: [.transition(.fade(0.3))]
             )
         }
-        placeholderIconView_Base_one.isHidden = true
+        placeholderIconView_base_one.isHidden = true
     }
 
     /// 图片加载成功后更新 imageView
-    private func loadImageSuccess_Base_one(image_Base_one: UIImage) {
-        clearOldContent_Base_one()
-        imageView_Base_one.image = image_Base_one
-        placeholderIconView_Base_one.isHidden = true
+    private func loadImageSuccess_base_one(image_base_one: UIImage) {
+        clearOldContent_base_one()
+        imageView_base_one.image = image_base_one
+        placeholderIconView_base_one.isHidden = true
     }
 
     /// 设置视频类型状态并触发缩略图生成
-    /// 参数：
-    /// - url_Base_one: 视频文件 URL
-    private func showVideoThumbnail_Base_one(url_Base_one: URL) {
-        mediaType_Base_one = .video_Base_one
-        playIconView_Base_one.isHidden = false
-        generateVideoThumbnail_Base_one(url_Base_one: url_Base_one)
+    private func showVideoThumbnail_base_one(url_base_one: URL) {
+        mediaType_base_one = .video_base_one
+        playIconView_base_one.isHidden = false
+        generateVideoThumbnail_base_one(url_base_one: url_base_one)
     }
 
     /// 在 imageView 下方插入渐变图层
-    private func addGradientLayer_Base_one(colors_Base_one: [CGColor]) {
-        let layer_Base_one = CAGradientLayer()
-        layer_Base_one.frame = bounds
-        layer_Base_one.colors = colors_Base_one
-        layer_Base_one.startPoint = CGPoint(x: 0, y: 0)
-        layer_Base_one.endPoint = CGPoint(x: 1, y: 1)
-        imageView_Base_one.layer.insertSublayer(layer_Base_one, at: 0)
+    private func addGradientLayer_base_one(colors_base_one: [CGColor]) {
+        let layer_base_one = CAGradientLayer()
+        layer_base_one.frame = bounds
+        layer_base_one.colors = colors_base_one
+        layer_base_one.startPoint = CGPoint(x: 0, y: 0)
+        layer_base_one.endPoint = CGPoint(x: 1, y: 1)
+        imageView_base_one.layer.insertSublayer(layer_base_one, at: 0)
     }
 
     /// 显示占位符状态（带渐变背景）
-    private func showPlaceholder_Base_one() {
-        mediaType_Base_one = .none_Base_one
-        clearOldContent_Base_one()
-        placeholderIconView_Base_one.isHidden = false
-        playIconView_Base_one.isHidden = true
-        addGradientLayer_Base_one(colors_Base_one: Self.placeholderGradientColors_Base_one)
+    private func showPlaceholder_base_one() {
+        mediaType_base_one = .none_base_one
+        clearOldContent_base_one()
+        placeholderIconView_base_one.isHidden = false
+        playIconView_base_one.isHidden = true
+        addGradientLayer_base_one(colors_base_one: Self.placeholderGradientColors_base_one)
     }
 
-    /// 生成 Kingfisher 占位图（纯色背景块）
-    private func createPlaceholderImage_Base_one() -> UIImage? {
+    /// 返回纯色占位图片；图形上下文不可用时返回 nil。
+    private func createPlaceholderImage_base_one() -> UIImage? {
         UIGraphicsBeginImageContextWithOptions(CGSize(width: 100, height: 100), false, 0)
-        UIColor(hexstring_Base_one: "#F7FAFC").setFill()
+        UIColor(hexstring_base_one: "#F7FAFC").setFill()
         UIRectFill(CGRect(x: 0, y: 0, width: 100, height: 100))
-        let img_Base_one = UIGraphicsGetImageFromCurrentImageContext()
+        let img_base_one = UIGraphicsGetImageFromCurrentImageContext()
         UIGraphicsEndImageContext()
-        return img_Base_one
+        return img_base_one
     }
 
+    /// 布局变化后同步圆角或渐变图层尺寸。
     override func layoutSubviews() {
         super.layoutSubviews()
-        if mediaType_Base_one == .none_Base_one {
-            imageView_Base_one.layer.sublayers?.first?.frame = bounds
+        if mediaType_base_one == .none_base_one {
+            imageView_base_one.layer.sublayers?.first?.frame = bounds
         }
     }
 
     // MARK: - 视频工具方法
 
-    /// 在 Bundle 中查找视频文件（依次尝试 mp4 / mov / m4v）
-    /// 参数：
-    /// - named_Base_one: 不含扩展名的资源名
-    /// 返回值：找到时返回 URL，否则 nil
-    static func bundleVideoURL_Base_one(named named_Base_one: String) -> URL? {
-        ["mp4", "mov", "m4v"].lazy
-            .compactMap { Bundle.main.url(forResource: named_Base_one, withExtension: $0) }
-            .first
-    }
-
-    /// 从视频 URL 异步提取第一帧作为缩略图
-    /// 参数：
-    /// - url_Base_one: 视频文件 URL
-    private func generateVideoThumbnail_Base_one(url_Base_one: URL) {
-        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
-            let generator_Base_one = AVAssetImageGenerator(asset: AVURLAsset(url: url_Base_one))
-            generator_Base_one.appliesPreferredTrackTransform = true
-            generator_Base_one.maximumSize = CGSize(width: 600, height: 600)
-            do {
-                let cgImage_Base_one = try generator_Base_one.copyCGImage(
-                    at: CMTime(seconds: 0.1, preferredTimescale: 600),
-                    actualTime: nil
-                )
-                DispatchQueue.main.async {
-                    self?.loadImageSuccess_Base_one(image_Base_one: UIImage(cgImage: cgImage_Base_one))
-                    self?.playIconView_Base_one.isHidden = false
-                }
-            } catch {
-                print("⚠️ 视频缩略图提取失败: \(error.localizedDescription)")
-                DispatchQueue.main.async { self?.showPlaceholder_Base_one() }
+    /// 通过共享加载器生成视频封面；失败时显示占位符。
+    private func generateVideoThumbnail_base_one(url_base_one: URL) {
+        MediaResourceLoader_base_one.thumbnail_base_one(url_base_one: url_base_one) { [weak self] image_base_one in
+            guard let self else { return }
+            if let image_base_one {
+                self.loadImageSuccess_base_one(image_base_one: image_base_one)
+                self.playIconView_base_one.isHidden = false
+            } else {
+                self.showPlaceholder_base_one()
             }
         }
     }

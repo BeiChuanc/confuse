@@ -1,43 +1,29 @@
-import Foundation
 import UIKit
 
+/// 从活跃场景首个窗口递归查找可见页面。
 extension UIViewController {
-    
-    static func currentViewController_Base_one(view_Base_one: UIViewController? = nil) -> UIViewController? {
-        var baseViewContrller_Base_one = view_Base_one
-        if baseViewContrller_Base_one == nil {
+
+    /// 从指定页面依次遍历导航、标签及模态容器并返回可见页面；起点为空时查找根页面。
+    static func currentViewController_base_one(view_base_one: UIViewController? = nil) -> UIViewController? {
+        var baseViewController_base_one = view_base_one
+        if baseViewController_base_one == nil {
             if #available(iOS 13.0, *) {
-                let windowScene = UIApplication.shared.connectedScenes
-                   .first { $0.activationState == .foregroundActive } as? UIWindowScene
-                baseViewContrller_Base_one = windowScene?.windows.first?.rootViewController
+                let windowScene_base_one =
+                    UIApplication.shared.connectedScenes
+                    .first { $0.activationState == .foregroundActive } as? UIWindowScene
+                baseViewController_base_one = windowScene_base_one?.windows.first?.rootViewController
             } else {
-                baseViewContrller_Base_one = UIApplication.shared.keyWindow?.rootViewController
+                baseViewController_base_one = UIApplication.shared.keyWindow?.rootViewController
             }
         }
-        if let UINav_Base_one = baseViewContrller_Base_one as? UINavigationController {
-            return currentViewController_Base_one(view_Base_one: UINav_Base_one.visibleViewController)
-        } else if let UITab_Base_one = baseViewContrller_Base_one as? UITabBarController {
-            return currentViewController_Base_one(view_Base_one: UITab_Base_one.selectedViewController)
-        } else if let preView_Base_one = baseViewContrller_Base_one?.presentedViewController {
-            return currentViewController_Base_one(view_Base_one: preView_Base_one)
+
+        if let navigationController_base_one = baseViewController_base_one as? UINavigationController {
+            return currentViewController_base_one(view_base_one: navigationController_base_one.visibleViewController)
+        } else if let tabBarController_base_one = baseViewController_base_one as? UITabBarController {
+            return currentViewController_base_one(view_base_one: tabBarController_base_one.selectedViewController)
+        } else if let presentedViewController_base_one = baseViewController_base_one?.presentedViewController {
+            return currentViewController_base_one(view_base_one: presentedViewController_base_one)
         }
-        return baseViewContrller_Base_one
-    }
-}
-
-// 拓展Xcode中可视化的属性设置
-extension UIView {
-
-    @IBInspectable
-    var radius: CGFloat{
-        get{
-            return layer.cornerRadius
-        }
-        set{
-
-            clipsToBounds = true
-            self.layer.cornerRadius = newValue
-        }
-
+        return baseViewController_base_one
     }
 }

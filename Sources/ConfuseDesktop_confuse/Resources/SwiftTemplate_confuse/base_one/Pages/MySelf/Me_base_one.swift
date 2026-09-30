@@ -1,18 +1,10 @@
-import Foundation
 import UIKit
-import SnapKit
 
 // MARK: 我的页面
 
-class Me_Base_one: UIViewController {
-    
-    var meModel_Base_one: LoginUserModel_Base_one?
-    
-    override func viewWillAppear(_ animated: Bool) {
-        super.viewWillAppear(animated)
-    }
-    
-    override func viewDidLoad() {
-        super.viewDidLoad()
-    }
+/// 个人中心页面控制器，提供导航管理器使用的独立页面类型并承载页面数据，生命周期沿用系统实现。
+class Me_base_one: UIViewController {
+
+    var meModel_base_one: LoginUserModel_base_one?
+
 }
