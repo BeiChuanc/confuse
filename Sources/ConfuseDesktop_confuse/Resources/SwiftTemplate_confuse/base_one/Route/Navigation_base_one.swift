@@ -254,32 +254,6 @@ class Navigation_base_one: NSObject {
             completion_base_one: completion_base_one)
     }
 
-    // MARK: - 消息
-
-    /// 打开消息列表页面。
-    static func toMessageList_base_one(
-        style_base_one: NavigationStyle_base_one = .push_base_one, animated_base_one: Bool = true
-    ) {
-        navigateToViewController_base_one(
-            viewController_base_one: MessageList_base_one(), style_base_one: style_base_one,
-            animated_base_one: animated_base_one)
-    }
-
-    /// 打开与指定用户的聊天页面。
-    static func toMessageUser_base_one(
-        with userModel_base_one: PrewUserModel_base_one,
-        style_base_one: NavigationStyle_base_one = .push_base_one,
-        animated_base_one: Bool = true,
-        completion_base_one: (() -> Void)? = nil
-    ) {
-        let messageUserVC_base_one = MessageUser_base_one()
-        messageUserVC_base_one.userModel_base_one = userModel_base_one
-        navigateToViewController_base_one(
-            viewController_base_one: messageUserVC_base_one, style_base_one: style_base_one,
-            animated_base_one: animated_base_one,
-            completion_base_one: completion_base_one)
-    }
-
     // MARK: - 个人中心
 
     /// 打开默认个人中心页面。
@@ -355,11 +329,11 @@ extension Navigation_base_one {
         }
     }
 
-    /// 从栈顶查找安全页面，排除帖子详情、聊天和五个标签页；无匹配时返回根页面。
+    /// 从栈顶查找安全页面，排除帖子详情和五个标签页；无匹配时返回根页面。
     /// 安全页面已位于栈顶时不执行操作。
     private static func popStackToSafeVC_base_one(nav navigationController_base_one: UINavigationController) {
         let excludedTypes_base_one: [AnyClass] = [
-            Detail_base_one.self, MessageUser_base_one.self,
+            Detail_base_one.self,
             Home_base_one.self, Discover_base_one.self, Release_base_one.self,
             MessageList_base_one.self, Me_base_one.self,
         ]

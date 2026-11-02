@@ -1,5 +1,4 @@
 import UIKit
-import SnapKit
 
 /// 会员页面，展示套餐并支持选择、订阅及恢复购买。
 final class VIPSubscription_base_one: UIViewController {
@@ -137,9 +136,7 @@ final class VIPSubscription_base_one: UIViewController {
 
         let proto_base_one = ProtocolHelper_base_one.createProtocolTextLabel_base_one(
             firstProtocol_base_one: .terms_base_one,
-            firstContent_base_one: "terms.png",
             secondProtocol_base_one: .eula_base_one,
-            secondContent_base_one: "eula.png",
             config_base_one: ProtocolHelper_base_one.ProtocolTextConfig_base_one(
                 textColor_base_one: UIColor(hexstring_base_one: "#111111"),
                 linkColor_base_one: UIColor(hexstring_base_one: "#111111"),
@@ -178,9 +175,8 @@ final class VIPSubscription_base_one: UIViewController {
                 self?.viewModel_base_one.selectSubscription_base_one(selected_base_one)
             }
             itemsVStack_base_one.addArrangedSubview(cell_base_one)
-            cell_base_one.snp.makeConstraints {
-                $0.height.equalTo(50)
-            }
+            cell_base_one.translatesAutoresizingMaskIntoConstraints = false
+            cell_base_one.heightAnchor.constraint(equalToConstant: 50).isActive = true
             itemCells_base_one.append(cell_base_one)
         }
     }
@@ -190,56 +186,54 @@ final class VIPSubscription_base_one: UIViewController {
         let aspect_base_one = vipTopImage_base_one.image.map { $0.size.height / $0.size.width } ?? 0.75
         let imageHeight_base_one = (UIScreen.main.bounds.width - 40) * aspect_base_one
 
-        navBar_base_one.snp.makeConstraints {
-            $0.top.leading.trailing.equalToSuperview()
-            $0.bottom.equalTo(view.safeAreaLayoutGuide.snp.top).offset(56)
-        }
-        backButton_base_one.snp.makeConstraints {
-            $0.leading.equalToSuperview().offset(16)
-            $0.top.equalTo(view.safeAreaLayoutGuide.snp.top).offset(10)
-            $0.width.height.equalTo(36)
-        }
-        navTitleLabel_base_one.snp.makeConstraints {
-            $0.centerX.equalToSuperview()
-            $0.centerY.equalTo(backButton_base_one)
-        }
-        restoreButton_base_one.snp.makeConstraints {
-            $0.trailing.equalToSuperview().offset(-16)
-            $0.centerY.equalTo(backButton_base_one)
-            $0.height.equalTo(22)
-        }
-
-        scrollView_base_one.snp.makeConstraints {
-            $0.top.equalTo(navBar_base_one.snp.bottom)
-            $0.leading.trailing.bottom.equalToSuperview()
-        }
-        contentView_base_one.snp.makeConstraints {
-            $0.edges.equalToSuperview()
-            $0.width.equalToSuperview()
-        }
-
-        vipTopImage_base_one.snp.makeConstraints {
-            $0.top.equalToSuperview().offset(16)
-            $0.leading.trailing.equalToSuperview().inset(20)
-            $0.height.equalTo(imageHeight_base_one)
-        }
-
-        itemsVStack_base_one.snp.makeConstraints {
-            $0.top.equalTo(vipTopImage_base_one.snp.bottom).offset(20)
-            $0.leading.trailing.equalToSuperview().inset(16)
-        }
-
-        subscribeButton_base_one.snp.makeConstraints {
-            $0.top.equalTo(itemsVStack_base_one.snp.bottom).offset(20)
-            $0.leading.trailing.equalToSuperview().inset(16)
-            $0.height.equalTo(62)
-        }
-
-        protoLabel_base_one.snp.makeConstraints {
-            $0.top.equalTo(subscribeButton_base_one.snp.bottom).offset(15)
-            $0.leading.trailing.equalToSuperview().inset(24)
-            $0.bottom.equalToSuperview().offset(-30)
-        }
+        [
+            navBar_base_one, navTitleLabel_base_one, restoreButton_base_one,
+            scrollView_base_one, contentView_base_one, vipTopImage_base_one, itemsVStack_base_one,
+            subscribeButton_base_one, protoLabel_base_one,
+        ].forEach { $0.translatesAutoresizingMaskIntoConstraints = false }
+        let safeTop_base_one = view.safeAreaLayoutGuide.topAnchor
+        backButton_base_one.constrainSize_base_one(width_base_one: 36)
+        NSLayoutConstraint.activate([
+            navBar_base_one.topAnchor.constraint(equalTo: view.topAnchor),
+            navBar_base_one.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            navBar_base_one.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            navBar_base_one.bottomAnchor.constraint(equalTo: safeTop_base_one, constant: 56),
+            backButton_base_one.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 16),
+            backButton_base_one.topAnchor.constraint(equalTo: safeTop_base_one, constant: 10),
+            navTitleLabel_base_one.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+            navTitleLabel_base_one.centerYAnchor.constraint(equalTo: backButton_base_one.centerYAnchor),
+            restoreButton_base_one.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -16),
+            restoreButton_base_one.centerYAnchor.constraint(equalTo: backButton_base_one.centerYAnchor),
+            restoreButton_base_one.heightAnchor.constraint(equalToConstant: 22),
+            scrollView_base_one.topAnchor.constraint(equalTo: navBar_base_one.bottomAnchor),
+            scrollView_base_one.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            scrollView_base_one.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            scrollView_base_one.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            contentView_base_one.leadingAnchor.constraint(
+                equalTo: scrollView_base_one.contentLayoutGuide.leadingAnchor),
+            contentView_base_one.trailingAnchor.constraint(
+                equalTo: scrollView_base_one.contentLayoutGuide.trailingAnchor),
+            contentView_base_one.topAnchor.constraint(equalTo: scrollView_base_one.contentLayoutGuide.topAnchor),
+            contentView_base_one.bottomAnchor.constraint(equalTo: scrollView_base_one.contentLayoutGuide.bottomAnchor),
+            contentView_base_one.widthAnchor.constraint(equalTo: scrollView_base_one.frameLayoutGuide.widthAnchor),
+            vipTopImage_base_one.topAnchor.constraint(equalTo: contentView_base_one.topAnchor, constant: 16),
+            vipTopImage_base_one.leadingAnchor.constraint(equalTo: contentView_base_one.leadingAnchor, constant: 20),
+            vipTopImage_base_one.trailingAnchor.constraint(equalTo: contentView_base_one.trailingAnchor, constant: -20),
+            vipTopImage_base_one.heightAnchor.constraint(equalToConstant: imageHeight_base_one),
+            itemsVStack_base_one.topAnchor.constraint(equalTo: vipTopImage_base_one.bottomAnchor, constant: 20),
+            itemsVStack_base_one.leadingAnchor.constraint(equalTo: contentView_base_one.leadingAnchor, constant: 16),
+            itemsVStack_base_one.trailingAnchor.constraint(equalTo: contentView_base_one.trailingAnchor, constant: -16),
+            subscribeButton_base_one.topAnchor.constraint(equalTo: itemsVStack_base_one.bottomAnchor, constant: 20),
+            subscribeButton_base_one.leadingAnchor.constraint(
+                equalTo: contentView_base_one.leadingAnchor, constant: 16),
+            subscribeButton_base_one.trailingAnchor.constraint(
+                equalTo: contentView_base_one.trailingAnchor, constant: -16),
+            subscribeButton_base_one.heightAnchor.constraint(equalToConstant: 62),
+            protoLabel_base_one.topAnchor.constraint(equalTo: subscribeButton_base_one.bottomAnchor, constant: 15),
+            protoLabel_base_one.leadingAnchor.constraint(equalTo: contentView_base_one.leadingAnchor, constant: 24),
+            protoLabel_base_one.trailingAnchor.constraint(equalTo: contentView_base_one.trailingAnchor, constant: -24),
+            protoLabel_base_one.bottomAnchor.constraint(equalTo: contentView_base_one.bottomAnchor, constant: -30),
+        ])
     }
 
     /// 按当前套餐选择统一刷新单元格。
@@ -317,24 +311,23 @@ private final class VIPItemCell_base_one: UIView {
         selectCircle_base_one.addSubview(selectInnerDot_base_one)
         addSubview(nameLabel_base_one)
         addSubview(priceLabel_base_one)
-        selectCircle_base_one.snp.makeConstraints {
-            $0.leading.equalToSuperview().offset(14)
-            $0.centerY.equalToSuperview()
-            $0.width.height.equalTo(24)
+        [nameLabel_base_one, priceLabel_base_one].forEach {
+            $0.translatesAutoresizingMaskIntoConstraints = false
         }
-        selectInnerDot_base_one.snp.makeConstraints {
-            $0.center.equalToSuperview()
-            $0.width.height.equalTo(12)
-        }
-        nameLabel_base_one.snp.makeConstraints {
-            $0.leading.equalTo(selectCircle_base_one.snp.trailing).offset(12)
-            $0.centerY.equalToSuperview()
-            $0.trailing.lessThanOrEqualTo(priceLabel_base_one.snp.leading).offset(-12)
-        }
-        priceLabel_base_one.snp.makeConstraints {
-            $0.trailing.equalToSuperview().offset(-14)
-            $0.centerY.equalToSuperview()
-        }
+        selectCircle_base_one.constrainSize_base_one(width_base_one: 24)
+        selectInnerDot_base_one.constrainSize_base_one(width_base_one: 12)
+        NSLayoutConstraint.activate([
+            selectCircle_base_one.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 14),
+            selectCircle_base_one.centerYAnchor.constraint(equalTo: centerYAnchor),
+            selectInnerDot_base_one.centerXAnchor.constraint(equalTo: selectCircle_base_one.centerXAnchor),
+            selectInnerDot_base_one.centerYAnchor.constraint(equalTo: selectCircle_base_one.centerYAnchor),
+            nameLabel_base_one.leadingAnchor.constraint(equalTo: selectCircle_base_one.trailingAnchor, constant: 12),
+            nameLabel_base_one.centerYAnchor.constraint(equalTo: centerYAnchor),
+            nameLabel_base_one.trailingAnchor.constraint(
+                lessThanOrEqualTo: priceLabel_base_one.leadingAnchor, constant: -12),
+            priceLabel_base_one.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -14),
+            priceLabel_base_one.centerYAnchor.constraint(equalTo: centerYAnchor),
+        ])
         addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(handleTap_base_one)))
     }
 

@@ -1,5 +1,4 @@
 import UIKit
-import SnapKit
 
 /// 展示礼物和选择状态，购买交由视图模型处理。
 final class GiftPage_base_one: UIViewController {
@@ -79,18 +78,22 @@ final class GiftPage_base_one: UIViewController {
 
         let iconView_base_one = UIImageView(image: UIImage(named: "gift_one")?.withRenderingMode(.alwaysOriginal))
         iconView_base_one.contentMode = .scaleAspectFit
-        iconView_base_one.snp.makeConstraints { $0.width.height.equalTo(72) }
+        iconView_base_one.constrainSize_base_one(width_base_one: 72)
 
         let contentStack_base_one = UIStackView(arrangedSubviews: [textStack_base_one, iconView_base_one])
         contentStack_base_one.axis = .horizontal
         contentStack_base_one.spacing = 8
         contentStack_base_one.alignment = .center
         featuredGiftView_base_one.addSubview(contentStack_base_one)
-        contentStack_base_one.snp.makeConstraints {
-            $0.center.equalToSuperview()
-            $0.leading.greaterThanOrEqualToSuperview().offset(16)
-            $0.trailing.lessThanOrEqualToSuperview().offset(-8)
-        }
+        contentStack_base_one.translatesAutoresizingMaskIntoConstraints = false
+        NSLayoutConstraint.activate([
+            contentStack_base_one.centerXAnchor.constraint(equalTo: featuredGiftView_base_one.centerXAnchor),
+            contentStack_base_one.centerYAnchor.constraint(equalTo: featuredGiftView_base_one.centerYAnchor),
+            contentStack_base_one.leadingAnchor.constraint(
+                greaterThanOrEqualTo: featuredGiftView_base_one.leadingAnchor, constant: 16),
+            contentStack_base_one.trailingAnchor.constraint(
+                lessThanOrEqualTo: featuredGiftView_base_one.trailingAnchor, constant: -8),
+        ])
     }
 
     /// 展示两行礼物，每行最多四个。
@@ -106,7 +109,7 @@ final class GiftPage_base_one: UIViewController {
         stack_base_one.spacing = 12
         stack_base_one.distribution = .fillEqually
         giftGridView_base_one.addSubview(stack_base_one)
-        stack_base_one.snp.makeConstraints { $0.edges.equalToSuperview() }
+        stack_base_one.pinEdges_base_one(to: giftGridView_base_one)
     }
 
     /// 根据商品和图标创建一行视图，返回补齐四列的横向布局。
@@ -137,28 +140,30 @@ final class GiftPage_base_one: UIViewController {
     /// 配置弹窗、顶部礼物、网格和购买按钮约束。
     private func setupConstraints_base_one() {
         let screen_base_one = UIScreen.main.bounds
-        dimView_base_one.snp.makeConstraints { $0.edges.equalToSuperview() }
-        cardView_base_one.snp.makeConstraints {
-            $0.center.equalToSuperview()
-            $0.width.equalTo(screen_base_one.width - 32)
-            $0.height.equalTo(screen_base_one.height * 0.65)
-        }
-        backgroundImage_base_one.snp.makeConstraints { $0.edges.equalToSuperview() }
-        buyButton_base_one.snp.makeConstraints {
-            $0.leading.trailing.equalToSuperview()
-            $0.height.equalTo(62)
-            $0.bottom.equalToSuperview().offset(-50)
-        }
-        giftGridView_base_one.snp.makeConstraints {
-            $0.leading.trailing.equalToSuperview().inset(18)
-            $0.height.equalTo(109 * 2 + 12)
-            $0.bottom.equalTo(buyButton_base_one.snp.top).offset(-10)
-        }
-        featuredGiftView_base_one.snp.makeConstraints {
-            $0.leading.trailing.equalToSuperview().inset(18)
-            $0.height.equalTo(72)
-            $0.bottom.equalTo(giftGridView_base_one.snp.top).offset(-10)
-        }
+        [
+            cardView_base_one, buyButton_base_one, giftGridView_base_one, featuredGiftView_base_one,
+        ].forEach { $0.translatesAutoresizingMaskIntoConstraints = false }
+        dimView_base_one.pinEdges_base_one(to: view)
+        backgroundImage_base_one.pinEdges_base_one(to: cardView_base_one)
+        NSLayoutConstraint.activate([
+            cardView_base_one.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+            cardView_base_one.centerYAnchor.constraint(equalTo: view.centerYAnchor),
+            cardView_base_one.widthAnchor.constraint(equalToConstant: screen_base_one.width - 32),
+            cardView_base_one.heightAnchor.constraint(equalToConstant: screen_base_one.height * 0.65),
+            buyButton_base_one.leadingAnchor.constraint(equalTo: cardView_base_one.leadingAnchor),
+            buyButton_base_one.trailingAnchor.constraint(equalTo: cardView_base_one.trailingAnchor),
+            buyButton_base_one.heightAnchor.constraint(equalToConstant: 62),
+            buyButton_base_one.bottomAnchor.constraint(equalTo: cardView_base_one.bottomAnchor, constant: -50),
+            giftGridView_base_one.leadingAnchor.constraint(equalTo: cardView_base_one.leadingAnchor, constant: 18),
+            giftGridView_base_one.trailingAnchor.constraint(equalTo: cardView_base_one.trailingAnchor, constant: -18),
+            giftGridView_base_one.heightAnchor.constraint(equalToConstant: 109 * 2 + 12),
+            giftGridView_base_one.bottomAnchor.constraint(equalTo: buyButton_base_one.topAnchor, constant: -10),
+            featuredGiftView_base_one.leadingAnchor.constraint(equalTo: cardView_base_one.leadingAnchor, constant: 18),
+            featuredGiftView_base_one.trailingAnchor.constraint(
+                equalTo: cardView_base_one.trailingAnchor, constant: -18),
+            featuredGiftView_base_one.heightAnchor.constraint(equalToConstant: 72),
+            featuredGiftView_base_one.bottomAnchor.constraint(equalTo: giftGridView_base_one.topAnchor, constant: -10),
+        ])
     }
 
     /// 通过导航管理器关闭弹窗。
@@ -216,18 +221,20 @@ private final class GiftItemView_base_one: UIView {
         let iconView_base_one = UIImageView(
             image: UIImage(named: iconName_base_one)?.withRenderingMode(.alwaysOriginal))
         iconView_base_one.contentMode = .scaleAspectFit
-        iconView_base_one.snp.makeConstraints { $0.width.height.equalTo(60) }
+        iconView_base_one.constrainSize_base_one(width_base_one: 60)
 
         let stack_base_one = UIStackView(arrangedSubviews: [iconView_base_one, nameLabel_base_one, priceLabel_base_one])
         stack_base_one.axis = .vertical
         stack_base_one.spacing = 5
         stack_base_one.alignment = .center
         addSubview(stack_base_one)
-        stack_base_one.snp.makeConstraints {
-            $0.center.equalToSuperview()
-            $0.leading.greaterThanOrEqualToSuperview().offset(4)
-            $0.trailing.lessThanOrEqualToSuperview().offset(-4)
-        }
+        stack_base_one.translatesAutoresizingMaskIntoConstraints = false
+        NSLayoutConstraint.activate([
+            stack_base_one.centerXAnchor.constraint(equalTo: centerXAnchor),
+            stack_base_one.centerYAnchor.constraint(equalTo: centerYAnchor),
+            stack_base_one.leadingAnchor.constraint(greaterThanOrEqualTo: leadingAnchor, constant: 4),
+            stack_base_one.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor, constant: -4),
+        ])
         addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(handleTap_base_one)))
     }
 

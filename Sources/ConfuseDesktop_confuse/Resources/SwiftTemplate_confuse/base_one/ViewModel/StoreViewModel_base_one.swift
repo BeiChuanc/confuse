@@ -1,6 +1,7 @@
 import Foundation
 
 /// 管理礼物数据、选择和购买校验，通过通知驱动页面。
+@MainActor
 final class GiftViewModel_base_one: NSObject {
 
     static let selectionDidChange_base_one = Notification.Name("GiftSelectionDidChange_base_one")
@@ -39,6 +40,7 @@ final class GiftViewModel_base_one: NSObject {
 }
 
 /// 管理会员套餐、选择和购买校验，通过通知驱动页面。
+@MainActor
 final class SubscriptionViewModel_base_one: NSObject {
 
     static let selectionDidChange_base_one = Notification.Name("SubscriptionSelectionDidChange_base_one")

@@ -81,7 +81,6 @@ class UserViewModel_base_one {
         guard requireLogin_base_one() else { return }
 
         loggedUser_base_one = defaultUser_base_one
-        MessageViewModel_base_one.shared_base_one.clearAiChat_base_one()
         LocalData_base_one.shared_base_one.initData_base_one()
         notifyStateChange_base_one()
         Navigation_base_one.switchToTabbar_base_one()
@@ -175,11 +174,10 @@ class UserViewModel_base_one {
 
     // MARK: - 举报功能
 
-    /// 屏蔽目标用户并移除其聊天、帖子和本地记录；缺少用户编号时跳过。
+    /// 屏蔽目标用户并移除其帖子和本地记录；缺少用户编号时跳过。
     func reportUser_base_one(user_base_one: PrewUserModel_base_one) {
         guard let userId_base_one = user_base_one.userId_base_one else { return }
 
-        MessageViewModel_base_one.shared_base_one.deleteUserMessages_base_one(userId_base_one: userId_base_one)
         TitleViewModel_base_one.shared_base_one.deleteUserPosts_base_one(userId_base_one: userId_base_one)
         LocalData_base_one.shared_base_one.userList_base_one.removeAll { $0.userId_base_one == userId_base_one }
 

@@ -192,49 +192,6 @@ class LoginUserModel_base_one: NSObject, Codable {
     }
 }
 
-/// 消息模型，保存会话内容、发送方向和展示时间，以可选字段兼容原有数据。
-class MessageModel_base_one: Codable {
-
-    /// 消息ID
-    var messageId_base_one: Int?
-
-    /// 消息内容
-    var content_base_one: String?
-
-    /// 用户头像
-    var userHead_base_one: String?
-
-    /// 是否是我发送的
-    var isMine_base_one: Bool?
-
-    /// 消息时间
-    var time_base_one: String?
-
-    /// 按传入字段创建模型。
-    init(
-        messageId_base_one: Int? = nil,
-        content_base_one: String? = nil,
-        userHead_base_one: String? = nil,
-        isMine_base_one: Bool? = nil,
-        time_base_one: String? = nil
-    ) {
-        self.messageId_base_one = messageId_base_one
-        self.content_base_one = content_base_one
-        self.userHead_base_one = userHead_base_one
-        self.isMine_base_one = isMine_base_one
-        self.time_base_one = time_base_one
-    }
-
-    /// 保留历史编码字段。
-    private enum CodingKeys: String, CodingKey {
-        case messageId_base_one = "messageId_Base_one"
-        case content_base_one = "content_Base_one"
-        case userHead_base_one = "userHead_Base_one"
-        case isMine_base_one = "isMine_Base_one"
-        case time_base_one = "time_Base_one"
-    }
-}
-
 /// 评论模型，关联评论编号、作者身份与正文，支持随帖子一起编解码。
 class Comment_base_one: NSObject, Codable {
 
@@ -348,14 +305,6 @@ extension MediaPickerHelper_base_one {
         case video_base_one(url_base_one: URL)
         case cancelled_base_one
     }
-}
-
-/// 消息类型枚举，用于选择个人会话映射或智能聊天列表。
-enum ChatType_base_one {
-    /// 个人聊天
-    case personal_base_one
-    /// AI聊天
-    case ai_base_one
 }
 
 /// 登出类型枚举

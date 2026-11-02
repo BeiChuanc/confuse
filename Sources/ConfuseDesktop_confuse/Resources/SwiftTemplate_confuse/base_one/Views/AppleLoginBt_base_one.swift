@@ -1,6 +1,5 @@
 import Foundation
 import UIKit
-import SnapKit
 
 // MARK: - Apple登录按钮组件
 
@@ -72,24 +71,16 @@ class AppleLoginBt_base_one: UIView {
     /// 配置按钮布局。
     private func setupUI_base_one() {
         addSubview(containerView_base_one)
-        containerView_base_one.snp.makeConstraints { make_base_one in
-            make_base_one.edges.equalToSuperview()
-            make_base_one.height.equalTo(50)
-        }
-
-        // 图标固定尺寸
-        appleIconView_base_one.snp.makeConstraints { make_base_one in
-            make_base_one.width.height.equalTo(22)
-        }
-
-        // 将图标与文字放入 StackView，整体居中
-        contentStack_base_one.addArrangedSubview(appleIconView_base_one)
-        contentStack_base_one.addArrangedSubview(titleLabel_base_one)
-
+        containerView_base_one.pinEdges_base_one(to: self)
+        containerView_base_one.heightAnchor.constraint(equalToConstant: 50).isActive = true
+        appleIconView_base_one.constrainSize_base_one(width_base_one: 22)
+        [appleIconView_base_one, titleLabel_base_one].forEach(contentStack_base_one.addArrangedSubview)
         containerView_base_one.addSubview(contentStack_base_one)
-        contentStack_base_one.snp.makeConstraints { make_base_one in
-            make_base_one.center.equalToSuperview()
-        }
+        contentStack_base_one.translatesAutoresizingMaskIntoConstraints = false
+        NSLayoutConstraint.activate([
+            contentStack_base_one.centerXAnchor.constraint(equalTo: containerView_base_one.centerXAnchor),
+            contentStack_base_one.centerYAnchor.constraint(equalTo: containerView_base_one.centerYAnchor),
+        ])
     }
 
     /// 设置手势

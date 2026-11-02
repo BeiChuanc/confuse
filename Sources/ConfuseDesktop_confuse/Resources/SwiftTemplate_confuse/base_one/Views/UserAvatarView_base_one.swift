@@ -1,7 +1,5 @@
 import Foundation
 import UIKit
-import SnapKit
-import Kingfisher
 
 // MARK: - 用户头像组件
 
@@ -34,6 +32,7 @@ class UserAvatarView_base_one: UIView {
 
     var userId_base_one: Int?
     var isCurrentUser_base_one: Bool = false
+    private let imageLoader_base_one = ImageLoader_base_one()
 
     // MARK: - 初始化
 
@@ -62,9 +61,7 @@ class UserAvatarView_base_one: UIView {
     func setupUI_base_one() {
         addSubview(imageView_base_one)
 
-        imageView_base_one.snp.makeConstraints { constraints_base_one in
-            constraints_base_one.edges.equalToSuperview()
-        }
+        imageView_base_one.pinEdges_base_one(to: self)
     }
 
     /// 监听用户状态变化
@@ -83,59 +80,53 @@ class UserAvatarView_base_one: UIView {
     func configure_base_one(userId_base_one: Int) {
         self.userId_base_one = userId_base_one
 
-        // 判断是否是当前登录用户
         let currentUser_base_one = UserViewModel_base_one.shared_base_one.getCurrentUser_base_one()
         isCurrentUser_base_one = (currentUser_base_one.userId_base_one == userId_base_one)
-
-        // 加载头像
         if isCurrentUser_base_one {
             loadCurrentUserAvatar_base_one(user_base_one: currentUser_base_one)
         } else {
-            loadOtherUserAvatar_base_one(userId_base_one: userId_base_one)
+            let user_base_one = UserViewModel_base_one.shared_base_one.getUserById_base_one(
+                userId_base_one: userId_base_one)
+            let color_base_one = Self.defaultAvatarColors_base_one[
+                userId_base_one % Self.defaultAvatarColors_base_one.count]
+            loadAvatar_base_one(path_base_one: user_base_one.userHead_base_one, defaultColor_base_one: color_base_one)
         }
     }
 
     /// 加载当前登录用户头像
     fileprivate func loadCurrentUserAvatar_base_one(user_base_one: LoginUserModel_base_one) {
-        guard let headPath_base_one = user_base_one.userHead_base_one, !headPath_base_one.isEmpty else {
-            // 使用默认头像
-            setDefaultAvatar_base_one(color_base_one: UIColor(hexstring_base_one: "#B794F6"))
-            return
-        }
-
-        loadAvatarFromPath_base_one(
-            path_base_one: headPath_base_one, defaultColor_base_one: UIColor(hexstring_base_one: "#B794F6"))
+        loadAvatar_base_one(
+            path_base_one: user_base_one.userHead_base_one, defaultColor_base_one: Self.defaultAvatarColors_base_one[0])
     }
 
-    /// 加载其他用户头像
-    private func loadOtherUserAvatar_base_one(userId_base_one: Int) {
-        let userInfo_base_one = UserViewModel_base_one.shared_base_one.getUserById_base_one(
-            userId_base_one: userId_base_one)
-        let color_base_one = Self.defaultAvatarColors_base_one[
-            userId_base_one % Self.defaultAvatarColors_base_one.count]
-
-        guard let headPath_base_one = userInfo_base_one.userHead_base_one, !headPath_base_one.isEmpty else {
-            // 使用默认头像，不同用户不同颜色
-            setDefaultAvatar_base_one(color_base_one: color_base_one)
+    /// 统一校验头像路径，缺失时使用指定颜色的默认头像。
+    private func loadAvatar_base_one(path_base_one: String?, defaultColor_base_one: UIColor) {
+        guard let path_base_one, !path_base_one.isEmpty else {
+            setDefaultAvatar_base_one(color_base_one: defaultColor_base_one)
             return
         }
-
-        loadAvatarFromPath_base_one(path_base_one: headPath_base_one, defaultColor_base_one: color_base_one)
+        loadAvatarFromPath_base_one(path_base_one: path_base_one, defaultColor_base_one: defaultColor_base_one)
     }
 
     /// 按路径显示头像；资源不可用时使用指定颜色的默认头像。
     func loadAvatarFromPath_base_one(path_base_one: String, defaultColor_base_one: UIColor) {
+        imageLoader_base_one.cancel_base_one()
         switch MediaResourceLoader_base_one.avatarSource_base_one(path_base_one: path_base_one) {
         case .image_base_one(let image_base_one):
             imageView_base_one.image = image_base_one
             imageView_base_one.contentMode = .scaleAspectFill
-        case .network_base_one(let url_base_one):
-            if let url_base_one {
-                imageView_base_one.kf.setImage(
-                    with: url_base_one,
-                    placeholder: createPlaceholderImage_base_one(color_base_one: defaultColor_base_one),
-                    options: [.transition(.fade(0.2))]
-                )
+        case .network_base_one(let url_base_one?):
+            imageView_base_one.image = createPlaceholderImage_base_one(color_base_one: defaultColor_base_one)
+            imageLoader_base_one.load_base_one(url_base_one: url_base_one) { [weak self] image_base_one in
+                guard let self else { return }
+                guard let image_base_one else {
+                    self.setDefaultAvatar_base_one(color_base_one: defaultColor_base_one)
+                    return
+                }
+                self.imageView_base_one.contentMode = .scaleAspectFill
+                UIView.transition(with: self.imageView_base_one, duration: 0.2, options: .transitionCrossDissolve) {
+                    self.imageView_base_one.image = image_base_one
+                }
             }
         default:
             setDefaultAvatar_base_one(color_base_one: defaultColor_base_one)
@@ -144,6 +135,7 @@ class UserAvatarView_base_one: UIView {
 
     /// 设置默认头像（系统图标）
     func setDefaultAvatar_base_one(color_base_one: UIColor) {
+        imageLoader_base_one.cancel_base_one()
         imageView_base_one.image = UIImage(systemName: "person.circle.fill")
         imageView_base_one.tintColor = color_base_one
         imageView_base_one.contentMode = .scaleAspectFit

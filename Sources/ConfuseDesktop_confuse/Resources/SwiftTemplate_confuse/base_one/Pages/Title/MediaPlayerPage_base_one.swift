@@ -1,6 +1,4 @@
 import UIKit
-import SnapKit
-import Kingfisher
 import AVFoundation
 
 // MARK: - 全屏媒体浏览页
@@ -25,6 +23,7 @@ class MediaPlayerPage_base_one: UIViewController {
     private var isDismissing_base_one = false
     /// 图片原始尺寸（缩放布局用）
     private var imageSize_base_one: CGSize = .zero
+    private let imageLoader_base_one = ImageLoader_base_one()
 
     // MARK: - AVPlayer（视频）
 
@@ -103,7 +102,8 @@ class MediaPlayerPage_base_one: UIViewController {
     }()
 
     /// 进度条宽度约束（实时更新）
-    private var progressWidthCon_base_one: Constraint?
+    private var progressWidthCon_base_one: NSLayoutConstraint?
+    private var topBarHeightCon_base_one: NSLayoutConstraint?
 
     // MARK: - UI：共用
 
@@ -188,6 +188,7 @@ class MediaPlayerPage_base_one: UIViewController {
     /// 页面消失后释放不再使用的播放资源。
     override func viewDidDisappear(_ animated_base_one: Bool) {
         super.viewDidDisappear(animated_base_one)
+        imageLoader_base_one.cancel_base_one()
         cleanupPlayer_base_one()
     }
 
@@ -203,76 +204,64 @@ class MediaPlayerPage_base_one: UIViewController {
     private func buildUI_base_one() {
         view.backgroundColor = .black
 
-        view.addSubview(backgroundView_base_one)
-
-        // 图片容器
-        view.addSubview(scrollView_base_one)
+        [
+            backgroundView_base_one, scrollView_base_one, videoContainerView_base_one,
+            loadingIndicator_base_one, topBar_base_one, bottomHint_base_one,
+        ].forEach(view.addSubview)
         scrollView_base_one.addSubview(imageView_base_one)
         scrollView_base_one.delegate = self
-
-        // 视频容器
-        view.addSubview(videoContainerView_base_one)
-        videoContainerView_base_one.addSubview(playPauseButton_base_one)
-        videoContainerView_base_one.addSubview(progressBg_base_one)
+        [playPauseButton_base_one, progressBg_base_one].forEach(videoContainerView_base_one.addSubview)
         progressBg_base_one.addSubview(progressFill_base_one)
-
-        // 通用
-        view.addSubview(loadingIndicator_base_one)
-        view.addSubview(topBar_base_one)
-        topBar_base_one.addSubview(closeButton_base_one)
-        topBar_base_one.addSubview(mediaTypeLabel_base_one)
-        view.addSubview(bottomHint_base_one)
+        [closeButton_base_one, mediaTypeLabel_base_one].forEach(topBar_base_one.addSubview)
     }
 
     /// 配置媒体浏览控件约束并保存进度宽度约束。
     private func buildConstraints_base_one() {
-        backgroundView_base_one.snp.makeConstraints { $0.edges.equalToSuperview() }
-        scrollView_base_one.snp.makeConstraints { $0.edges.equalToSuperview() }
+        [
+            progressBg_base_one, progressFill_base_one, loadingIndicator_base_one,
+            topBar_base_one, mediaTypeLabel_base_one, bottomHint_base_one,
+        ].forEach { $0.translatesAutoresizingMaskIntoConstraints = false }
+        backgroundView_base_one.pinEdges_base_one(to: view)
+        scrollView_base_one.pinEdges_base_one(to: view)
+        videoContainerView_base_one.pinEdges_base_one(to: view)
+        playPauseButton_base_one.constrainSize_base_one(width_base_one: 80)
+        closeButton_base_one.constrainSize_base_one(width_base_one: 36)
+        NSLayoutConstraint.activate([
+            playPauseButton_base_one.centerXAnchor.constraint(equalTo: videoContainerView_base_one.centerXAnchor),
+            playPauseButton_base_one.centerYAnchor.constraint(equalTo: videoContainerView_base_one.centerYAnchor),
+            progressBg_base_one.leadingAnchor.constraint(
+                equalTo: videoContainerView_base_one.leadingAnchor, constant: 20),
+            progressBg_base_one.trailingAnchor.constraint(
+                equalTo: videoContainerView_base_one.trailingAnchor, constant: -20),
+            progressBg_base_one.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -60),
+            progressBg_base_one.heightAnchor.constraint(equalToConstant: 4),
+            progressFill_base_one.leadingAnchor.constraint(equalTo: progressBg_base_one.leadingAnchor),
+            progressFill_base_one.topAnchor.constraint(equalTo: progressBg_base_one.topAnchor),
+            progressFill_base_one.bottomAnchor.constraint(equalTo: progressBg_base_one.bottomAnchor),
+            loadingIndicator_base_one.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+            loadingIndicator_base_one.centerYAnchor.constraint(equalTo: view.centerYAnchor),
+            topBar_base_one.topAnchor.constraint(equalTo: view.topAnchor),
+            topBar_base_one.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            topBar_base_one.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            closeButton_base_one.trailingAnchor.constraint(equalTo: topBar_base_one.trailingAnchor, constant: -20),
+            closeButton_base_one.bottomAnchor.constraint(equalTo: topBar_base_one.bottomAnchor, constant: -12),
+            mediaTypeLabel_base_one.centerXAnchor.constraint(equalTo: topBar_base_one.centerXAnchor),
+            mediaTypeLabel_base_one.bottomAnchor.constraint(equalTo: topBar_base_one.bottomAnchor, constant: -14),
+            bottomHint_base_one.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+            bottomHint_base_one.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -16),
+        ])
         imageView_base_one.frame = view.bounds
-
-        videoContainerView_base_one.snp.makeConstraints { $0.edges.equalToSuperview() }
-        playPauseButton_base_one.snp.makeConstraints {
-            $0.center.equalToSuperview()
-            $0.width.height.equalTo(80)
-        }
-
-        progressBg_base_one.snp.makeConstraints {
-            $0.leading.trailing.equalToSuperview().inset(20)
-            $0.bottom.equalTo(view.safeAreaLayoutGuide.snp.bottom).inset(60)
-            $0.height.equalTo(4)
-        }
-        progressFill_base_one.snp.makeConstraints {
-            $0.leading.top.bottom.equalToSuperview()
-            progressWidthCon_base_one = $0.width.equalTo(0).constraint
-        }
-
-        loadingIndicator_base_one.snp.makeConstraints { $0.center.equalToSuperview() }
-
-        topBar_base_one.snp.makeConstraints {
-            $0.top.leading.trailing.equalToSuperview()
-            $0.height.equalTo(view.safeAreaInsets.top + 58)
-        }
-        closeButton_base_one.snp.makeConstraints {
-            $0.trailing.equalToSuperview().inset(20)
-            $0.bottom.equalToSuperview().inset(12)
-            $0.width.height.equalTo(36)
-        }
-        mediaTypeLabel_base_one.snp.makeConstraints {
-            $0.centerX.equalToSuperview()
-            $0.bottom.equalToSuperview().inset(14)
-        }
-        bottomHint_base_one.snp.makeConstraints {
-            $0.centerX.equalToSuperview()
-            $0.bottom.equalTo(view.safeAreaLayoutGuide.snp.bottom).inset(16)
-        }
+        progressWidthCon_base_one = progressFill_base_one.widthAnchor.constraint(equalToConstant: 0)
+        progressWidthCon_base_one?.isActive = true
+        topBarHeightCon_base_one = topBar_base_one.heightAnchor.constraint(
+            equalToConstant: view.safeAreaInsets.top + 58)
+        topBarHeightCon_base_one?.isActive = true
     }
 
     /// 布局变化后同步安全区、视频图层和图片尺寸。
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
-        topBar_base_one.snp.updateConstraints {
-            $0.height.equalTo(view.safeAreaInsets.top + 58)
-        }
+        topBarHeightCon_base_one?.constant = view.safeAreaInsets.top + 58
         playerLayer_base_one?.frame = videoContainerView_base_one.bounds
         updateImageLayout_base_one()
     }
@@ -324,13 +313,16 @@ class MediaPlayerPage_base_one: UIViewController {
         case .network_base_one(let url_base_one):
             resolvedType_base_one = .image_base_one
             guard let url_base_one else { showEmpty_base_one(); return }
-            imageView_base_one.kf.setImage(with: url_base_one, options: [.transition(.fade(0.3))]) {
-                [weak self] result_base_one in
-                self?.loadingIndicator_base_one.stopAnimating()
-                if case .success(let value_base_one) = result_base_one {
-                    self?.onImageLoaded_base_one(value_base_one.image)
+            imageLoader_base_one.load_base_one(url_base_one: url_base_one) { [weak self] image_base_one in
+                guard let self else { return }
+                self.loadingIndicator_base_one.stopAnimating()
+                if let image_base_one {
+                    UIView.transition(with: self.imageView_base_one, duration: 0.3, options: .transitionCrossDissolve) {
+                        self.imageView_base_one.image = image_base_one
+                    }
+                    self.onImageLoaded_base_one(image_base_one)
                 } else {
-                    self?.showEmpty_base_one()
+                    self.showEmpty_base_one()
                 }
             }
         case .unavailable_base_one:
@@ -368,8 +360,8 @@ class MediaPlayerPage_base_one: UIViewController {
     /// 将播放器通知中的状态更新到播放按钮和进度条。
     @objc private func renderPlaybackState_base_one() {
         playPauseButton_base_one.isSelected = playback_base_one.isPlaying_base_one
-        progressWidthCon_base_one?.update(
-            offset: progressBg_base_one.bounds.width * CGFloat(playback_base_one.progress_base_one))
+        progressWidthCon_base_one?.constant =
+            progressBg_base_one.bounds.width * CGFloat(playback_base_one.progress_base_one)
     }
 
     /// 响应播放器失败事件，保持每次失败回调只更新一次空状态。

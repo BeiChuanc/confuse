@@ -6,15 +6,8 @@
 	objectVersion = 77;
 	objects = {
 
-/* Begin PBXBuildFile section */
-		22F866DA3AA5320BA3278775 /* Pods_base_one.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F3F2BA40759E16E3D94313BE /* Pods_base_one.framework */; };
-/* End PBXBuildFile section */
-
 /* Begin PBXFileReference section */
 		049A5E292F29F46A00ACE143 /* base_one.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = base_one.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		11550F12239362DB698987BE /* Pods-base_one.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-base_one.release.xcconfig"; path = "Target Support Files/Pods-base_one/Pods-base_one.release.xcconfig"; sourceTree = "<group>"; };
-		654F315C6DD855B9706D75F5 /* Pods-base_one.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-base_one.debug.xcconfig"; path = "Target Support Files/Pods-base_one/Pods-base_one.debug.xcconfig"; sourceTree = "<group>"; };
-		F3F2BA40759E16E3D94313BE /* Pods_base_one.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_base_one.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -43,7 +36,6 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				22F866DA3AA5320BA3278775 /* Pods_base_one.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -55,8 +47,6 @@
 			children = (
 				049A5E2B2F29F46A00ACE143 /* base_one */,
 				049A5E2A2F29F46A00ACE143 /* Products */,
-				D4B89573F1B0503A0E01D11E /* Pods */,
-				3B41D830B0950F7935C1ECEF /* Frameworks */,
 			);
 			sourceTree = "<group>";
 		};
@@ -68,23 +58,6 @@
 			name = Products;
 			sourceTree = "<group>";
 		};
-		3B41D830B0950F7935C1ECEF /* Frameworks */ = {
-			isa = PBXGroup;
-			children = (
-				F3F2BA40759E16E3D94313BE /* Pods_base_one.framework */,
-			);
-			name = Frameworks;
-			sourceTree = "<group>";
-		};
-		D4B89573F1B0503A0E01D11E /* Pods */ = {
-			isa = PBXGroup;
-			children = (
-				654F315C6DD855B9706D75F5 /* Pods-base_one.debug.xcconfig */,
-				11550F12239362DB698987BE /* Pods-base_one.release.xcconfig */,
-			);
-			path = Pods;
-			sourceTree = "<group>";
-		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -92,12 +65,9 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = 049A5E3C2F29F46C00ACE143 /* Build configuration list for PBXNativeTarget "base_one" */;
 			buildPhases = (
-				D92FECAA61C65E3D18A78192 /* [CP] Check Pods Manifest.lock */,
 				049A5E252F29F46A00ACE143 /* Sources */,
 				049A5E262F29F46A00ACE143 /* Frameworks */,
 				049A5E272F29F46A00ACE143 /* Resources */,
-				0C53458DF0028C12A1D18631 /* [CP] Embed Pods Frameworks */,
-				C3F33884B244BF0CFBA81CFF /* [CP] Copy Pods Resources */,
 			);
 			buildRules = (
 			);
@@ -155,73 +125,6 @@
 		};
 /* End PBXResourcesBuildPhase section */
 
-/* Begin PBXShellScriptBuildPhase section */
-		0C53458DF0028C12A1D18631 /* [CP] Embed Pods Frameworks */ = {
-			isa = PBXShellScriptBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			inputFileListPaths = (
-				"${PODS_ROOT}/Target Support Files/Pods-base_one/Pods-base_one-frameworks-${CONFIGURATION}-input-files.xcfilelist",
-			);
-			inputPaths = (
-			);
-			name = "[CP] Embed Pods Frameworks";
-			outputFileListPaths = (
-				"${PODS_ROOT}/Target Support Files/Pods-base_one/Pods-base_one-frameworks-${CONFIGURATION}-output-files.xcfilelist",
-			);
-			outputPaths = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-			shellPath = /bin/sh;
-			shellScript = "\"${PODS_ROOT}/Target Support Files/Pods-base_one/Pods-base_one-frameworks.sh\"\n";
-			showEnvVarsInLog = 0;
-		};
-		C3F33884B244BF0CFBA81CFF /* [CP] Copy Pods Resources */ = {
-			isa = PBXShellScriptBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			inputFileListPaths = (
-				"${PODS_ROOT}/Target Support Files/Pods-base_one/Pods-base_one-resources-${CONFIGURATION}-input-files.xcfilelist",
-			);
-			inputPaths = (
-			);
-			name = "[CP] Copy Pods Resources";
-			outputFileListPaths = (
-				"${PODS_ROOT}/Target Support Files/Pods-base_one/Pods-base_one-resources-${CONFIGURATION}-output-files.xcfilelist",
-			);
-			outputPaths = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-			shellPath = /bin/sh;
-			shellScript = "\"${PODS_ROOT}/Target Support Files/Pods-base_one/Pods-base_one-resources.sh\"\n";
-			showEnvVarsInLog = 0;
-		};
-		D92FECAA61C65E3D18A78192 /* [CP] Check Pods Manifest.lock */ = {
-			isa = PBXShellScriptBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			inputFileListPaths = (
-			);
-			inputPaths = (
-				"${PODS_PODFILE_DIR_PATH}/Podfile.lock",
-				"${PODS_ROOT}/Manifest.lock",
-			);
-			name = "[CP] Check Pods Manifest.lock";
-			outputFileListPaths = (
-			);
-			outputPaths = (
-				"$(DERIVED_FILE_DIR)/Pods-base_one-checkManifestLockResult.txt",
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-			shellPath = /bin/sh;
-			shellScript = "diff \"${PODS_PODFILE_DIR_PATH}/Podfile.lock\" \"${PODS_ROOT}/Manifest.lock\" > /dev/null\nif [ $? != 0 ] ; then\n    # print error to STDERR\n    echo \"error: The sandbox is not in sync with the Podfile.lock. Run 'pod install' or update your CocoaPods installation.\" >&2\n    exit 1\nfi\n# This output is used by Xcode 'outputs' to avoid re-running this script phase.\necho \"SUCCESS\" > \"${SCRIPT_OUTPUT_FILE_0}\"\n";
-			showEnvVarsInLog = 0;
-		};
-/* End PBXShellScriptBuildPhase section */
-
 /* Begin PBXSourcesBuildPhase section */
 		049A5E252F29F46A00ACE143 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
@@ -235,7 +138,6 @@
 /* Begin XCBuildConfiguration section */
 		049A5E3D2F29F46C00ACE143 /* Debug */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = 654F315C6DD855B9706D75F5 /* Pods-base_one.debug.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
@@ -269,7 +171,6 @@
 		};
 		049A5E3E2F29F46C00ACE143 /* Release */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = 11550F12239362DB698987BE /* Pods-base_one.release.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;

@@ -1,7 +1,5 @@
 import Foundation
 import UIKit
-import SnapKit
-import Kingfisher
 
 // MARK: 媒体展示组件
 
@@ -72,6 +70,8 @@ class MediaDisplayView_base_one: UIView {
     // MARK: - 属性
 
     private var mediaType_base_one: MediaType_base_one = .none_base_one
+    private let imageLoader_base_one = ImageLoader_base_one()
+    private var contentId_base_one = UUID()
 
     // MARK: - 初始化
 
@@ -99,20 +99,19 @@ class MediaDisplayView_base_one: UIView {
         addSubview(playIconView_base_one)
         playIconView_base_one.addSubview(playIconImageView_base_one)
 
-        imageView_base_one.snp.makeConstraints { $0.edges.equalToSuperview() }
-        iconContainerView_base_one.snp.makeConstraints { $0.edges.equalToSuperview() }
-        placeholderIconView_base_one.snp.makeConstraints {
-            $0.center.equalToSuperview()
-            $0.width.height.equalTo(48)
-        }
-        playIconView_base_one.snp.makeConstraints {
-            $0.center.equalToSuperview()
-            $0.width.height.equalTo(60)
-        }
-        playIconImageView_base_one.snp.makeConstraints {
-            $0.center.equalToSuperview()
-            $0.width.height.equalTo(28)
-        }
+        imageView_base_one.pinEdges_base_one(to: self)
+        iconContainerView_base_one.pinEdges_base_one(to: self)
+        placeholderIconView_base_one.constrainSize_base_one(width_base_one: 48)
+        playIconView_base_one.constrainSize_base_one(width_base_one: 60)
+        playIconImageView_base_one.constrainSize_base_one(width_base_one: 28)
+        NSLayoutConstraint.activate([
+            placeholderIconView_base_one.centerXAnchor.constraint(equalTo: centerXAnchor),
+            placeholderIconView_base_one.centerYAnchor.constraint(equalTo: centerYAnchor),
+            playIconView_base_one.centerXAnchor.constraint(equalTo: centerXAnchor),
+            playIconView_base_one.centerYAnchor.constraint(equalTo: centerYAnchor),
+            playIconImageView_base_one.centerXAnchor.constraint(equalTo: playIconView_base_one.centerXAnchor),
+            playIconImageView_base_one.centerYAnchor.constraint(equalTo: playIconView_base_one.centerYAnchor),
+        ])
     }
 
     // MARK: - 公共方法
@@ -128,19 +127,13 @@ class MediaDisplayView_base_one: UIView {
 
     /// 按媒体路径和视频标记配置展示；路径为空时显示占位符。
     func configure_base_one(mediaPath_base_one: String?, isVideo_base_one: Bool = false) {
+        clearOldContent_base_one()
         guard let path_base_one = mediaPath_base_one, !path_base_one.isEmpty else {
             showPlaceholder_base_one()
             return
         }
         mediaType_base_one = isVideo_base_one ? .video_base_one : .image_base_one
         playIconView_base_one.isHidden = !isVideo_base_one
-        loadMedia_base_one(path_base_one: path_base_one)
-    }
-
-    // MARK: - 私有方法 - 媒体加载
-
-    /// 按资源路径应用解析结果；不可用时显示占位符。
-    private func loadMedia_base_one(path_base_one: String) {
         switch MediaResourceLoader_base_one.displaySource_base_one(path_base_one: path_base_one) {
         case .systemIcon_base_one(let image_base_one):
             loadSystemIcon_base_one(image_base_one: image_base_one, path_base_one: path_base_one)
@@ -149,14 +142,18 @@ class MediaDisplayView_base_one: UIView {
         case .network_base_one(let url_base_one):
             loadNetworkImage_base_one(url_base_one: url_base_one)
         case .video_base_one(let url_base_one):
-            showVideoThumbnail_base_one(url_base_one: url_base_one)
+            generateVideoThumbnail_base_one(url_base_one: url_base_one)
         case .unavailable_base_one:
             showPlaceholder_base_one()
         }
     }
 
+    // MARK: - 私有方法 - 媒体加载
+
     /// 清理旧内容（图片、渐变图层、图标子视图）
     private func clearOldContent_base_one() {
+        contentId_base_one = UUID()
+        imageLoader_base_one.cancel_base_one()
         imageView_base_one.image = nil
         imageView_base_one.layer.sublayers?.removeAll()
         iconContainerView_base_one.subviews.forEach { $0.removeFromSuperview() }
@@ -164,8 +161,6 @@ class MediaDisplayView_base_one: UIView {
 
     /// 展示 SF Symbol 图标（带哈希选色渐变背景）
     private func loadSystemIcon_base_one(image_base_one: UIImage, path_base_one: String) {
-        clearOldContent_base_one()
-
         let gradient_base_one = Self.gradientColors_base_one[
             abs(path_base_one.hashValue) % Self.gradientColors_base_one.count]
         addGradientLayer_base_one(colors_base_one: [gradient_base_one.0.cgColor, gradient_base_one.1.cgColor])
@@ -175,38 +170,37 @@ class MediaDisplayView_base_one: UIView {
         icon_base_one.contentMode = .scaleAspectFit
         icon_base_one.alpha = 0.9
         iconContainerView_base_one.addSubview(icon_base_one)
-        icon_base_one.snp.makeConstraints {
-            $0.center.equalToSuperview()
-            $0.width.height.equalTo(80)
-        }
+        icon_base_one.constrainSize_base_one(width_base_one: 80)
+        NSLayoutConstraint.activate([
+            icon_base_one.centerXAnchor.constraint(equalTo: iconContainerView_base_one.centerXAnchor),
+            icon_base_one.centerYAnchor.constraint(equalTo: iconContainerView_base_one.centerYAnchor),
+        ])
         placeholderIconView_base_one.isHidden = true
     }
 
-    /// 渲染网络图片；地址为空时保留清理后的状态，加载失败时保留占位图。
+    /// 加载网络图片，以背景色占位，失败时显示图标。
     private func loadNetworkImage_base_one(url_base_one: URL?) {
-        clearOldContent_base_one()
-        if let url_base_one {
-            imageView_base_one.kf.setImage(
-                with: url_base_one,
-                placeholder: createPlaceholderImage_base_one(),
-                options: [.transition(.fade(0.3))]
-            )
+        guard let url_base_one else {
+            placeholderIconView_base_one.isHidden = false
+            return
+        }
+        imageLoader_base_one.load_base_one(url_base_one: url_base_one) { [weak self] image_base_one in
+            guard let self else { return }
+            guard let image_base_one else {
+                self.placeholderIconView_base_one.isHidden = false
+                return
+            }
+            UIView.transition(with: self.imageView_base_one, duration: 0.3, options: .transitionCrossDissolve) {
+                self.imageView_base_one.image = image_base_one
+            }
         }
         placeholderIconView_base_one.isHidden = true
     }
 
     /// 图片加载成功后更新 imageView
     private func loadImageSuccess_base_one(image_base_one: UIImage) {
-        clearOldContent_base_one()
         imageView_base_one.image = image_base_one
         placeholderIconView_base_one.isHidden = true
-    }
-
-    /// 设置视频类型状态并触发缩略图生成
-    private func showVideoThumbnail_base_one(url_base_one: URL) {
-        mediaType_base_one = .video_base_one
-        playIconView_base_one.isHidden = false
-        generateVideoThumbnail_base_one(url_base_one: url_base_one)
     }
 
     /// 在 imageView 下方插入渐变图层
@@ -222,20 +216,9 @@ class MediaDisplayView_base_one: UIView {
     /// 显示占位符状态（带渐变背景）
     private func showPlaceholder_base_one() {
         mediaType_base_one = .none_base_one
-        clearOldContent_base_one()
         placeholderIconView_base_one.isHidden = false
         playIconView_base_one.isHidden = true
         addGradientLayer_base_one(colors_base_one: Self.placeholderGradientColors_base_one)
-    }
-
-    /// 返回纯色占位图片；图形上下文不可用时返回 nil。
-    private func createPlaceholderImage_base_one() -> UIImage? {
-        UIGraphicsBeginImageContextWithOptions(CGSize(width: 100, height: 100), false, 0)
-        UIColor(hexstring_base_one: "#F7FAFC").setFill()
-        UIRectFill(CGRect(x: 0, y: 0, width: 100, height: 100))
-        let img_base_one = UIGraphicsGetImageFromCurrentImageContext()
-        UIGraphicsEndImageContext()
-        return img_base_one
     }
 
     /// 布局变化后同步圆角或渐变图层尺寸。
@@ -250,8 +233,11 @@ class MediaDisplayView_base_one: UIView {
 
     /// 通过共享加载器生成视频封面；失败时显示占位符。
     private func generateVideoThumbnail_base_one(url_base_one: URL) {
+        mediaType_base_one = .video_base_one
+        playIconView_base_one.isHidden = false
+        let contentId_base_one = contentId_base_one
         MediaResourceLoader_base_one.thumbnail_base_one(url_base_one: url_base_one) { [weak self] image_base_one in
-            guard let self else { return }
+            guard let self, self.contentId_base_one == contentId_base_one else { return }
             if let image_base_one {
                 self.loadImageSuccess_base_one(image_base_one: image_base_one)
                 self.playIconView_base_one.isHidden = false

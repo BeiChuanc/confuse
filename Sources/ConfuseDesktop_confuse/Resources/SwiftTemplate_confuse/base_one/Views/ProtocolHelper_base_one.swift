@@ -1,19 +1,17 @@
 import Foundation
 import UIKit
 import WebKit
-import SnapKit
 
 // MARK: - 协议助手类
 
-/// 统一展示服务条款、隐私政策等协议，支持网页、本地文本及图片。
+/// 统一配置协议链接并展示网页内容。
 final class ProtocolHelper_base_one {
 
-    /// 协议类型
-    enum ProtocolType_base_one {
-        case terms_base_one
-        case privacy_base_one
-        case eula_base_one
-        case custom_base_one(String)
+    /// 协议类型及对应网页地址。
+    enum ProtocolType_base_one: String {
+        case terms_base_one = "https://www.freeprivacypolicy.com/live/a7e65524-d33d-4148-be21-a3eae0e0febd"
+        case privacy_base_one = "https://telegra.ph/Privacy-Policy-for-Goze-10-15"
+        case eula_base_one = "https://www.freeprivacypolicy.com/live/c9c9e3e2-9aee-4549-b881-a6f43a64d113"
 
         /// 协议标题
         var title_base_one: String {
@@ -21,30 +19,28 @@ final class ProtocolHelper_base_one {
             case .terms_base_one: return "Terms of Service"
             case .privacy_base_one: return "Privacy Policy"
             case .eula_base_one: return "EULA"
-            case .custom_base_one(let title_base_one): return title_base_one
             }
         }
+
+        /// 协议网页地址。
+        var url_base_one: URL { URL(string: rawValue)! }
     }
 
     // MARK: - 公共方法
 
-    /// 从指定页面跳转协议详情，内容可为网址、文本或图片路径。
+    /// 从指定页面跳转协议网页。
     static func showProtocol_base_one(
         type_base_one: ProtocolType_base_one,
-        content_base_one: String,
         from viewController_base_one: UIViewController
     ) {
-        let vc_base_one = ProtocolViewController_base_one(
-            type_base_one: type_base_one, content_base_one: content_base_one)
+        let vc_base_one = ProtocolViewController_base_one(type_base_one: type_base_one)
         Navigation_base_one.push_base_one(to: vc_base_one, from: viewController_base_one)
     }
 
-    /// 按两组协议类型、内容及样式创建可点击的富文本标签。
+    /// 按两组协议类型及样式创建可点击的富文本标签。
     static func createProtocolTextLabel_base_one(
         firstProtocol_base_one: ProtocolType_base_one = .terms_base_one,
-        firstContent_base_one: String,
         secondProtocol_base_one: ProtocolType_base_one = .privacy_base_one,
-        secondContent_base_one: String,
         config_base_one: ProtocolTextConfig_base_one = .light_base_one(),
         from viewController_base_one: UIViewController
     ) -> UILabel {
@@ -95,7 +91,6 @@ final class ProtocolHelper_base_one {
                 guard let viewController_base_one else { return }
                 showProtocol_base_one(
                     type_base_one: isFirst_base_one ? firstProtocol_base_one : secondProtocol_base_one,
-                    content_base_one: isFirst_base_one ? firstContent_base_one : secondContent_base_one,
                     from: viewController_base_one
                 )
             })
@@ -151,17 +146,15 @@ private final class ProtocolTextTapGesture_base_one: UITapGestureRecognizer {
 
 // MARK: - 协议视图控制器
 
-/// 协议详情只负责网页或本地内容的展示与加载状态。
+/// 协议详情只负责网页展示与加载状态。
 private final class ProtocolViewController_base_one: UIViewController {
 
     private let protocolType_base_one: ProtocolHelper_base_one.ProtocolType_base_one
-    private let content_base_one: String
     private lazy var activityIndicator_base_one = UIActivityIndicatorView(style: .large)
 
-    /// 保存协议标题与展示内容。
-    init(type_base_one: ProtocolHelper_base_one.ProtocolType_base_one, content_base_one: String) {
+    /// 保存协议类型。
+    init(type_base_one: ProtocolHelper_base_one.ProtocolType_base_one) {
         protocolType_base_one = type_base_one
-        self.content_base_one = content_base_one
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -170,7 +163,7 @@ private final class ProtocolViewController_base_one: UIViewController {
         fatalError("此组件仅支持代码初始化")
     }
 
-    /// 配置导航栏，并按内容类型创建视图。
+    /// 配置导航栏并加载协议网页。
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = .white
@@ -180,11 +173,7 @@ private final class ProtocolViewController_base_one: UIViewController {
             action: #selector(backTapped_base_one)
         )
         navigationItem.leftBarButtonItem?.tintColor = .black
-        if content_base_one.hasPrefix("http") {
-            loadWebContent_base_one()
-        } else {
-            loadLocalContent_base_one()
-        }
+        loadWebContent_base_one()
     }
 
     /// 展示协议页时显示导航栏。
@@ -193,52 +182,22 @@ private final class ProtocolViewController_base_one: UIViewController {
         navigationController?.setNavigationBarHidden(false, animated: true)
     }
 
-    /// 创建网页与加载指示器；地址无效时不发起请求。
+    /// 创建网页与加载指示器。
     private func loadWebContent_base_one() {
         let webView_base_one = WKWebView()
         webView_base_one.navigationDelegate = self
         view.addSubview(webView_base_one)
-        webView_base_one.snp.makeConstraints { $0.edges.equalToSuperview() }
+        webView_base_one.pinEdges_base_one(to: view)
 
         activityIndicator_base_one.color = .gray
+        activityIndicator_base_one.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(activityIndicator_base_one)
-        activityIndicator_base_one.snp.makeConstraints { $0.center.equalToSuperview() }
-        guard let url_base_one = URL(string: content_base_one) else { return }
+        NSLayoutConstraint.activate([
+            activityIndicator_base_one.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+            activityIndicator_base_one.centerYAnchor.constraint(equalTo: view.centerYAnchor),
+        ])
         activityIndicator_base_one.startAnimating()
-        webView_base_one.load(URLRequest(url: url_base_one))
-    }
-
-    /// 在共用滚动容器中展示图片或文本；图片不存在时保留空容器。
-    private func loadLocalContent_base_one() {
-        let scrollView_base_one = UIScrollView()
-        scrollView_base_one.showsVerticalScrollIndicator = true
-        scrollView_base_one.alwaysBounceVertical = true
-        view.addSubview(scrollView_base_one)
-        scrollView_base_one.snp.makeConstraints { $0.edges.equalTo(view.safeAreaLayoutGuide) }
-
-        if ["png", "jpg", "jpeg"].contains(where: { content_base_one.hasSuffix(".\($0)") }) {
-            guard let image_base_one = UIImage(named: content_base_one) else { return }
-            let imageView_base_one = UIImageView(image: image_base_one)
-            imageView_base_one.contentMode = .scaleAspectFit
-            scrollView_base_one.addSubview(imageView_base_one)
-            let width_base_one = view.bounds.width
-            imageView_base_one.snp.makeConstraints {
-                $0.edges.equalToSuperview()
-                $0.width.equalTo(width_base_one)
-                $0.height.equalTo(width_base_one * image_base_one.size.height / image_base_one.size.width)
-            }
-        } else {
-            let label_base_one = UILabel()
-            label_base_one.text = content_base_one
-            label_base_one.font = UIFont.systemFont(ofSize: 16, weight: .medium)
-            label_base_one.textColor = .black
-            label_base_one.numberOfLines = 0
-            scrollView_base_one.addSubview(label_base_one)
-            label_base_one.snp.makeConstraints {
-                $0.edges.equalToSuperview().inset(20)
-                $0.width.equalTo(view.snp.width).offset(-40)
-            }
-        }
+        webView_base_one.load(URLRequest(url: protocolType_base_one.url_base_one))
     }
 
     /// 通过导航管理器返回上一页。

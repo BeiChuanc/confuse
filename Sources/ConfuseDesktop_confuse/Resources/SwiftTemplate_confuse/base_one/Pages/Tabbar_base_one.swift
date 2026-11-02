@@ -1,4 +1,3 @@
-import SnapKit
 import UIKit
 
 /// 主页面容器，以系统选中索引管理五个子页面，并集中配置自定义底部按钮。
@@ -46,14 +45,12 @@ class TabBar_base_one: UITabBarController {
         tabStackView_base_one.spacing = 20
         view.addSubview(tabStackView_base_one)
 
-        configureButton_base_one(
-            button_base_one: btnHome_base_one, imageName_base_one: "front_select", index_base_one: 0)
-        configureButton_base_one(
-            button_base_one: btnDiscover_base_one, imageName_base_one: "pu_select", index_base_one: 1)
-        configureButton_base_one(button_base_one: btnRelease_base_one, imageName_base_one: "publish", index_base_one: 2)
-        configureButton_base_one(
-            button_base_one: btnMessage_base_one, imageName_base_one: "mes_select", index_base_one: 3)
-        configureButton_base_one(button_base_one: btnMe_base_one, imageName_base_one: "me_select", index_base_one: 4)
+        let images_base_one = ["front_select", "pu_select", "publish", "mes_select", "me_select"]
+        for (index_base_one, button_base_one) in tabButtons_base_one.enumerated() {
+            configureButton_base_one(
+                button_base_one: button_base_one,
+                imageName_base_one: images_base_one[index_base_one], index_base_one: index_base_one)
+        }
         btnHome_base_one.isSelected = true
     }
 
@@ -74,22 +71,19 @@ class TabBar_base_one: UITabBarController {
 
     /// 配置原有底部位置、按钮尺寸与背景圆角。
     private func setupConstraints_base_one() {
-        tabStackView_base_one.snp.makeConstraints { make_base_one in
-            make_base_one.centerX.equalToSuperview()
-            make_base_one.leading.equalToSuperview().offset(30)
-            make_base_one.trailing.equalToSuperview().offset(-30)
-            make_base_one.bottom.equalToSuperview().offset(-50)
-            make_base_one.height.equalTo(50)
-        }
+        tabStackView_base_one.translatesAutoresizingMaskIntoConstraints = false
+        tabBgView_base_one.pinEdges_base_one(
+            to: tabStackView_base_one, insets_base_one: UIEdgeInsets(top: -15, left: 0, bottom: -15, right: 0))
+        NSLayoutConstraint.activate([
+            tabStackView_base_one.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+            tabStackView_base_one.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 30),
+            tabStackView_base_one.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -30),
+            tabStackView_base_one.bottomAnchor.constraint(equalTo: view.bottomAnchor, constant: -50),
+            tabStackView_base_one.heightAnchor.constraint(equalToConstant: 50),
+        ])
         for button_base_one in tabButtons_base_one {
-            button_base_one.snp.makeConstraints { make_base_one in
-                make_base_one.width.height.equalTo(button_base_one === btnRelease_base_one ? 45 : 40)
-            }
-        }
-        tabBgView_base_one.snp.makeConstraints { make_base_one in
-            make_base_one.leading.trailing.equalTo(tabStackView_base_one)
-            make_base_one.top.equalTo(tabStackView_base_one).offset(-15)
-            make_base_one.bottom.equalTo(tabStackView_base_one).offset(15)
+            let size_base_one: CGFloat = button_base_one === btnRelease_base_one ? 45 : 40
+            button_base_one.constrainSize_base_one(width_base_one: size_base_one)
         }
         tabBgView_base_one.layoutIfNeeded()
         tabBgView_base_one.layer.cornerRadius = 40
