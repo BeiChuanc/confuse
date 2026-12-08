@@ -23,7 +23,7 @@ struct MonitoringContentView_confuse: View {
             MonitoringSettingsView_confuse(viewModel_confuse: viewModel_confuse)
         }
         .alert(viewModel_confuse.alertTitle_confuse, isPresented: $viewModel_confuse.isShowingAlert_confuse) {
-            Button("确定") { viewModel_confuse.dismissAlert_confuse() }
+            Button("OK") { viewModel_confuse.dismissAlert_confuse() }
         } message: {
             Text(viewModel_confuse.alertMessage_confuse)
         }
@@ -239,9 +239,22 @@ private struct MonitoringApplicationRow_confuse: View {
             .frame(maxWidth: .infinity, alignment: .leading)
 
             VStack(alignment: .trailing, spacing: 5) {
-                Text(application_confuse.label_confuse)
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(statusColor_confuse)
+                if let failure_confuse = application_confuse.checkFailure_confuse {
+                    Button {
+                        viewModel_confuse.showCheckFailure_confuse(application_confuse: application_confuse)
+                    } label: {
+                        Label(failure_confuse.title_confuse, systemImage: "exclamationmark.circle")
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundStyle(.orange)
+                            .lineLimit(1)
+                    }
+                    .buttonStyle(.plain)
+                    .help(failure_confuse.message_confuse)
+                } else {
+                    Text(application_confuse.label_confuse)
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(statusColor_confuse)
+                }
                 Text(application_confuse.checkedAt_confuse.isEmpty ? "尚未检查" : application_confuse.checkedAt_confuse)
                     .font(.system(size: 10, design: .monospaced))
                     .foregroundStyle(.white.opacity(0.34))
@@ -578,7 +591,7 @@ private struct MonitoringSettingsView_confuse: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
             VStack(alignment: .leading, spacing: 6) {
-                Text("监控设置")
+                Text("Monitoring Settings")
                     .font(.system(size: 21, weight: .bold))
                 Text("配置苹果接口访问方式、通知渠道和巡检间隔。")
                     .font(.system(size: 11))
@@ -587,8 +600,12 @@ private struct MonitoringSettingsView_confuse: View {
 
             Grid(alignment: .leading, horizontalSpacing: 14, verticalSpacing: 14) {
                 GridRow {
-                    Text("代理地址")
-                    TextField("http://127.0.0.1:7897 或 socks5://127.0.0.1:7897", text: $viewModel_confuse.settingsDraft_confuse.proxy_confuse)
+                    Text("Proxy Address")
+                    HStack {
+                        TextField("http://127.0.0.1:7897", text: $viewModel_confuse.settingsDraft_confuse.proxy_confuse)
+                        Button("No App Proxy") { viewModel_confuse.useNoAppProxy_confuse() }
+                            .help("Clear the app proxy and turn off Strict Proxy. Save to apply.")
+                    }
                 }
                 GridRow {
                     Text("消息推送令牌")
@@ -613,7 +630,7 @@ private struct MonitoringSettingsView_confuse: View {
             }
             .font(.system(size: 12))
 
-            Toggle("严格代理：苹果接口请求必须使用已配置的代理", isOn: $viewModel_confuse.settingsDraft_confuse.isStrictProxy_confuse)
+            Toggle("Strict Proxy: Require the configured proxy for Apple API requests", isOn: $viewModel_confuse.settingsDraft_confuse.isStrictProxy_confuse)
                 .toggleStyle(.switch)
 
             HStack(spacing: 8) {

@@ -36,7 +36,7 @@ fi
 swift build -c release
 bin_path_confuse="$(swift build -c release --show-bin-path)"
 executable_path_confuse="${bin_path_confuse}/ConfuseDesktop_confuse"
-resource_bundle_path_confuse="$(find "$bin_path_confuse" -maxdepth 1 -type d -name '*.bundle' -print -quit)"
+resource_bundle_path_confuse="$bin_path_confuse/ConfuseDesktop_confuse_ConfuseDesktop_confuse.bundle"
 application_path_confuse="$project_path_confuse/dist/Confuse.app"
 mapping_directory_confuse="$project_path_confuse/dist/JSON"
 profile_directory_confuse="$project_path_confuse/dist/PROFILE"
@@ -51,6 +51,30 @@ if [[ ! -d "$resource_bundle_path_confuse" ]]; then
     echo "未生成资源包。"
     exit 1
 fi
+
+# 在替换应用前，确认各业务使用的脚本都已打进资源包。
+required_scripts_confuse=(
+    confuse_engine.py
+    agreement_automation_confuse.py
+    material_automation_confuse.py
+    material_native_host_confuse.py
+    codemagic_automation_confuse.py
+    backend_configuration_confuse.py
+)
+for script_confuse in "${required_scripts_confuse[@]}"; do
+    script_found_confuse=false
+    for resource_root_confuse in "$resource_bundle_path_confuse/Contents/Resources" "$resource_bundle_path_confuse"; do
+        if [[ -f "$resource_root_confuse/Resources/$script_confuse" && -r "$resource_root_confuse/Resources/$script_confuse" ]] ||
+           [[ -f "$resource_root_confuse/$script_confuse" && -r "$resource_root_confuse/$script_confuse" ]]; then
+            script_found_confuse=true
+            break
+        fi
+    done
+    if [[ "$script_found_confuse" != true ]]; then
+        echo "资源包缺少可读取的脚本 $script_confuse，已停止打包。"
+        exit 1
+    fi
+done
 
 rm -rf "$application_path_confuse"
 mkdir -p "$application_path_confuse/Contents/MacOS" "$application_path_confuse/Contents/Resources"

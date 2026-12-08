@@ -7,15 +7,19 @@ struct ContentView_confuse: View {
     @StateObject private var appSettingsViewModel_confuse = AppSettingsViewModel_confuse.shared_confuse
     @StateObject private var initializationViewModel_confuse = ProjectInitializationViewModel_confuse()
     @StateObject private var materialViewModel_confuse = MaterialAutomationViewModel_confuse()
+    @ObservedObject private var accountReserveViewModel_confuse: AccountReserveViewModel_confuse
     @StateObject private var codeMagicViewModel_confuse = CodeMagicAutomationViewModel_confuse()
     @StateObject private var packageAssemblyViewModel_confuse = PackageAssemblyViewModel_confuse()
     @ObservedObject private var monitoringViewModel_confuse: MonitoringViewModel_confuse
     @State private var isDropTargeted_confuse = false
 
     /// 创建主窗口并接收应用级共享的审核监控状态。
-    /// - Parameter monitoringViewModel_confuse: 整个应用共用的审核监控视图模型。
-    init(monitoringViewModel_confuse: MonitoringViewModel_confuse) {
+    /// - Parameters:
+    ///   - monitoringViewModel_confuse: 应用共用的审核监控视图模型。
+    ///   - accountReserveViewModel_confuse: 应用共用的储备账号及数量监控视图模型。
+    init(monitoringViewModel_confuse: MonitoringViewModel_confuse, accountReserveViewModel_confuse: AccountReserveViewModel_confuse) {
         self.monitoringViewModel_confuse = monitoringViewModel_confuse
+        self.accountReserveViewModel_confuse = accountReserveViewModel_confuse
     }
 
     /// 返回混淆机主界面。
@@ -149,6 +153,11 @@ struct ContentView_confuse: View {
             CodeMagicAutomationView_confuse(viewModel_confuse: codeMagicViewModel_confuse)
         case .materials_confuse:
             MaterialAutomationView_confuse(viewModel_confuse: materialViewModel_confuse)
+        case .accounts_confuse:
+            AccountReserveView_confuse(
+                viewModel_confuse: accountReserveViewModel_confuse,
+                monitoringWebhook_confuse: monitoringViewModel_confuse.configuration_confuse.feishuWebhook_confuse
+            )
         case .package_confuse:
             PackageAssemblyView_confuse(viewModel_confuse: packageAssemblyViewModel_confuse)
         case .backend_confuse:
@@ -307,6 +316,7 @@ struct ContentView_confuse: View {
         switch menu_confuse {
         case .codeMagic_confuse: return "paperplane"
         case .materials_confuse: return "folder"
+        case .accounts_confuse: return "person.2"
         case .package_confuse: return "shippingbox"
         case .backend_confuse: return "rectangle.and.pencil.and.ellipsis"
         }

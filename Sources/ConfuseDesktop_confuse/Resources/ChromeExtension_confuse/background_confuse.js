@@ -1,7 +1,7 @@
+importScripts("reserve_accounts_confuse.js");
+
 const NATIVE_HOST_CONFUSE = "com.apptools.confuse.material";
 const TARGET_URL_CONFUSE = "https://xx1ch0v03wd.feishu.cn/wiki/U197wBclBiHpzVkTISEc9jb0nHb?table=tblxo7NzaOIzo7yz&view=vewMnpNgGD";
-const DOCUMENT_MARKER_CONFUSE = "U197wBclBiHpzVkTISEc9jb0nHb";
-const TABLE_MARKER_CONFUSE = "table=tblxo7NzaOIzo7yz";
 const BACKEND_LOGIN_URL_CONFUSE = "https://admin.joyhappier.com/login";
 const BACKEND_PACKAGE_URL_CONFUSE = "https://admin.joyhappier.com/app_package";
 const BACKEND_PAGE_TIMEOUT_SECONDS_CONFUSE = 90;
@@ -34,6 +34,46 @@ const FIELD_KEYS_CONFUSE = {
 let nativePort_confuse = null;
 let reconnectTimer_confuse = null;
 let activeTaskID_confuse = null;
+
+/**
+ * 将点击监听补装到已经打开的飞书标签，保留当前标签和地址。
+ * 返回值：Promise<void>。加载中或关闭的标签由声明式脚本在下次导航时处理。
+ */
+async function restoreReserveListeners_confuse() {
+    const tabs_confuse = await queryTabs_confuse({ url: [
+        "https://xx1ch0v03wd.feishu.cn/wiki/*", "https://xx1ch0v03wd.feishu.cn/base/*"
+    ] });
+    await Promise.allSettled(tabs_confuse.filter(tab_confuse => tab_confuse.id != null && !tab_confuse.discarded)
+        .map(async tab_confuse => {
+            const target_confuse = { tabId: tab_confuse.id };
+            await chrome.scripting.executeScript({
+                target: target_confuse, files: ["reserve_click_bridge_confuse.js"], world: "ISOLATED"
+            });
+            await chrome.scripting.executeScript({
+                target: target_confuse, files: ["reserve_click_geometry_confuse.js"], world: "MAIN"
+            });
+        }));
+}
+
+/**
+ * 将指定飞书表格的点击转交本机宿主。地址取自 Chrome 消息来源。
+ */
+chrome.runtime.onMessage.addListener((message_confuse, sender_confuse) => {
+    if (message_confuse?.event_confuse !== "reserve_click_confuse" || sender_confuse.frameId !== 0
+        || sender_confuse.tab?.id == null || !sender_confuse.url) return;
+    const url_confuse = new URL(sender_confuse.url);
+    const scope_confuse = new URL(TARGET_URL_CONFUSE);
+    if (url_confuse.origin !== scope_confuse.origin || !/^\/(?:wiki|base)\/[A-Za-z0-9_]+\/?$/.test(url_confuse.pathname)
+        || !/^tbl[A-Za-z0-9]+$/.test(url_confuse.searchParams.get("table") ?? "")
+        || !/^vew[A-Za-z0-9]+$/.test(url_confuse.searchParams.get("view") ?? "")) return;
+    const source_confuse = new URL(url_confuse.pathname.replace(/\/$/, ""), url_confuse.origin);
+    for (const key_confuse of ["table", "view"]) source_confuse.searchParams.set(key_confuse, url_confuse.searchParams.get(key_confuse));
+    if (!nativePort_confuse) connectNativeHost_confuse();
+    if (nativePort_confuse) postNativeMessage_confuse({
+        event_confuse: "reserve_click_confuse", source_confuse: source_confuse.href,
+        name_confuse: message_confuse.name_confuse, selection_confuse: message_confuse.selection_confuse === true
+    });
+});
 
 /** 连接桌面应用安装的原生消息宿主，并注册任务监听。 */
 function connectNativeHost_confuse() {
@@ -76,12 +116,37 @@ async function handleNativeMessage_confuse(message_confuse) {
     const command_confuse = message_confuse.command_confuse;
     if (![
         "read_material_confuse",
+        "read_reserve_accounts_confuse",
+        "read_reserve_members_confuse",
+        "assign_reserve_accounts_confuse",
+        "restore_reserve_accounts_confuse",
+        "reserve_accounts_v2_confuse",
+        "reserve_accounts_v3_confuse",
+        "reserve_accounts_v4_confuse",
+        "reserve_accounts_v5_confuse",
+        "reserve_accounts_v6_confuse",
+        "reserve_accounts_v7_confuse",
+        "reserve_accounts_v8_confuse",
+        "reserve_accounts_v9_confuse",
+        "reserve_accounts_v10_confuse",
+        "reserve_accounts_v11_confuse",
+        "reserve_accounts_v12_confuse",
+        "reserve_accounts_v13_confuse",
+        "reserve_accounts_v14_confuse",
+        "reserve_accounts_v15_confuse",
         "generate_agreements_confuse",
         "read_backend_configuration_confuse",
         "configure_codemagic_confuse"
     ].includes(command_confuse)) return;
     const taskID_confuse = String(message_confuse.task_id_confuse || "");
     if (!taskID_confuse) return;
+    const isReserveTask_confuse = /^reserve_accounts_v(?:[2-9]|1[0-5])_confuse$/.test(command_confuse);
+    if (isReserveTask_confuse) {
+        postNativeMessage_confuse({
+            task_id_confuse: taskID_confuse, event_confuse: "accepted",
+            state_confuse: "running", message_confuse: "浏览器助手已接收账号储备任务。", progress_confuse: 0.20
+        });
+    }
     if (activeTaskID_confuse) {
         sendFailure_confuse(taskID_confuse, "已有浏览器自动化任务正在执行，请稍后重试。");
         return;
@@ -90,6 +155,16 @@ async function handleNativeMessage_confuse(message_confuse) {
     try {
         if (command_confuse === "read_material_confuse") {
             await runMaterialTask_confuse(message_confuse);
+        } else if (isReserveTask_confuse || ["read_reserve_accounts_confuse", "read_reserve_members_confuse", "assign_reserve_accounts_confuse", "restore_reserve_accounts_confuse"].includes(command_confuse)) {
+            const operation_confuse = isReserveTask_confuse ? message_confuse.operation_confuse : command_confuse;
+            if (!["read_reserve_accounts_confuse", "read_reserve_members_confuse", "assign_reserve_accounts_confuse", "restore_reserve_accounts_confuse"].includes(operation_confuse)) {
+                throw new Error("不支持的储备账号操作。");
+            }
+            const result_confuse = await runReserveTask_confuse({ ...message_confuse, command_confuse: operation_confuse });
+            postNativeMessage_confuse({
+                task_id_confuse: taskID_confuse, event_confuse: "result", state_confuse: "completed",
+                message_confuse: "储备账号操作完成。", progress_confuse: 1, ok_confuse: true, ...result_confuse
+            });
         } else if (command_confuse === "generate_agreements_confuse") {
             await runAgreementTask_confuse(message_confuse);
         } else if (command_confuse === "read_backend_configuration_confuse") {
@@ -2042,24 +2117,33 @@ function sendFailure_confuse(taskID_confuse, message_confuse) {
 }
 
 /** 查找当前 Chrome 中的目标飞书标签页，必要时新建标签页并附加调试器。 */
-async function acquireTargetTab_confuse() {
-    const tabs_confuse = await queryTabs_confuse({ url: "https://xx1ch0v03wd.feishu.cn/wiki/*" });
-    const matchingTabs_confuse = tabs_confuse.filter((tab_confuse) =>
-        String(tab_confuse.url || "").includes(DOCUMENT_MARKER_CONFUSE)
-        && String(tab_confuse.url || "").includes(TABLE_MARKER_CONFUSE)
-    );
+async function acquireTargetTab_confuse(url_confuse) {
+    const targetURL_confuse = new URL(url_confuse || TARGET_URL_CONFUSE);
+    const tabs_confuse = await queryTabs_confuse({ url: `${targetURL_confuse.origin}/*` });
+    const matchingTabs_confuse = tabs_confuse.filter((tab_confuse) => {
+        if (!tab_confuse.url) return false;
+        const current_confuse = new URL(tab_confuse.url);
+        return current_confuse.pathname === targetURL_confuse.pathname
+            && current_confuse.searchParams.get("table") === targetURL_confuse.searchParams.get("table")
+            && (!url_confuse || current_confuse.searchParams.get("view") === targetURL_confuse.searchParams.get("view"));
+    });
     for (const tab_confuse of matchingTabs_confuse) {
+        const debuggee_confuse = { tabId: tab_confuse.id };
         try {
-            const debuggee_confuse = { tabId: tab_confuse.id };
             await attachDebugger_confuse(debuggee_confuse);
-            await activateTab_confuse(tab_confuse);
-            return { tab_confuse: tab_confuse, debuggee_confuse: debuggee_confuse };
         } catch (_error_confuse) {
             continue;
         }
+        try {
+            await activateTab_confuse(tab_confuse);
+            return { tab_confuse: tab_confuse, debuggee_confuse: debuggee_confuse };
+        } catch (error_confuse) {
+            await detachDebugger_confuse(debuggee_confuse);
+            throw error_confuse;
+        }
     }
 
-    const createdTab_confuse = await createTab_confuse({ url: TARGET_URL_CONFUSE, active: true });
+    const createdTab_confuse = await createTab_confuse({ url: targetURL_confuse.href, active: true });
     await waitForTabLoad_confuse(createdTab_confuse.id, 45);
     const debuggee_confuse = { tabId: createdTab_confuse.id };
     try {
@@ -2097,8 +2181,8 @@ async function waitForTabLoad_confuse(
 }
 
 /** 等待目标飞书数据表完成登录和 Canvas 初始化。 */
-async function waitForProjectTable_confuse(debuggee_confuse) {
-    const deadline_confuse = Date.now() + 180000;
+async function waitForProjectTable_confuse(debuggee_confuse, timeoutSeconds_confuse = 180) {
+    const deadline_confuse = Date.now() + timeoutSeconds_confuse * 1000;
     while (Date.now() < deadline_confuse) {
         const state_confuse = await evaluate_confuse(debuggee_confuse, `(() => ({
             table_confuse: !!document.querySelector('.faster-view canvas'),
@@ -2144,7 +2228,7 @@ async function closeExistingDetail_confuse(debuggee_confuse) {
 }
 
 /** 打开飞书查找框、写入完整 UI 编号并校验唯一结果。 */
-async function searchProject_confuse(debuggee_confuse, uiNumber_confuse) {
+async function searchProject_confuse(debuggee_confuse, uiNumber_confuse, multiple_confuse = false) {
     const opened_confuse = await evaluate_confuse(debuggee_confuse, `(() => {
         const selector_confuse = "input[placeholder='在数据表中查找']";
         if (document.querySelector(selector_confuse)) return true;
@@ -2199,7 +2283,8 @@ async function searchProject_confuse(debuggee_confuse, uiNumber_confuse) {
         nativeVirtualKeyCode: 36
     });
 
-    await delay_confuse(500);
+    // 查找请求有防抖，等待结果计数跟上输入值。
+    await delay_confuse(900);
     const deadline_confuse = Date.now() + 30000;
     let result_confuse = null;
     while (Date.now() < deadline_confuse) {
@@ -2242,6 +2327,7 @@ async function searchProject_confuse(debuggee_confuse, uiNumber_confuse) {
         throw new Error("飞书已执行查找，但无法读取结果数量，请刷新项目表后重试。");
     }
     const total_confuse = Number(result_confuse.total_confuse || 0);
+    if (multiple_confuse) return total_confuse;
     if (total_confuse === 0) throw new Error(`没有找到 UI 编号为“${uiNumber_confuse}”的项目。`);
     if (total_confuse > 1) {
         throw new Error(`找到 ${total_confuse} 条匹配记录，请检查 UI 编号是否唯一。`);
@@ -2335,14 +2421,17 @@ async function selectedCellCenter_confuse(debuggee_confuse) {
         return null;
     })()`);
     if (!center_confuse) {
-        throw new Error("无法定位飞书查找结果，请确认查找框显示为“1 / 1”后重试。");
+        throw new Error("无法定位飞书查找结果，请确认飞书已选中匹配单元格后重试。");
     }
     return center_confuse;
 }
 
-/** 使用 Chrome 调试接口发送真实右键事件并打开记录详情。 */
-async function openSelectedRecord_confuse(debuggee_confuse) {
-    const center_confuse = await selectedCellCenter_confuse(debuggee_confuse);
+/**
+ * 使用 Chrome 调试接口打开记录详情。参数为标签、可选的单元格坐标及以毫秒计时的页面等待方法。
+ * 返回值：Promise<void>。定位菜单或详情失败时抛出错误。
+ */
+async function openSelectedRecord_confuse(debuggee_confuse, position_confuse = null, wait_confuse = null) {
+    const center_confuse = position_confuse || await selectedCellCenter_confuse(debuggee_confuse);
     await sendCommand_confuse(debuggee_confuse, "Input.dispatchMouseEvent", {
         type: "mouseMoved",
         x: center_confuse.x_confuse,
@@ -2364,13 +2453,7 @@ async function openSelectedRecord_confuse(debuggee_confuse) {
         buttons: 0,
         clickCount: 1
     });
-    await waitForExpression_confuse(
-        debuggee_confuse,
-        "document.body.innerText.includes('查看详情')",
-        10,
-        "飞书记录右键菜单加载超时，请保持目标标签页可见后重试。"
-    );
-    const detailMenuCenter_confuse = await evaluate_confuse(debuggee_confuse, `(() => {
+    const menuCenterExpression_confuse = `(() => {
         const normalizeText_confuse = (value_confuse) => String(value_confuse || '')
             .replace(/[\\u200B-\\u200D\\uFEFF]/g, '')
             .trim();
@@ -2393,7 +2476,16 @@ async function openSelectedRecord_confuse(debuggee_confuse) {
             x_confuse: rect_confuse.left + rect_confuse.width / 2,
             y_confuse: rect_confuse.top + rect_confuse.height / 2
         };
-    })()`);
+    })()`;
+    const menuError_confuse = "飞书记录右键菜单加载超时，请保持目标标签页可见后重试。";
+    let detailMenuCenter_confuse;
+    if (wait_confuse) {
+        detailMenuCenter_confuse = await wait_confuse(debuggee_confuse, menuCenterExpression_confuse, 1000, menuError_confuse);
+    } else {
+        await waitForExpression_confuse(debuggee_confuse, "document.body.innerText.includes('查看详情')", position_confuse ? 1 : 10, menuError_confuse);
+        detailMenuCenter_confuse = await evaluate_confuse(debuggee_confuse, menuCenterExpression_confuse);
+    }
+    if (!detailMenuCenter_confuse) throw new Error("无法定位飞书记录的查看详情菜单。");
     if (!detailMenuCenter_confuse) throw new Error("无法定位飞书记录的查看详情菜单。");
     await sendCommand_confuse(debuggee_confuse, "Input.dispatchMouseEvent", {
         type: "mouseMoved",
@@ -2416,12 +2508,12 @@ async function openSelectedRecord_confuse(debuggee_confuse) {
         buttons: 0,
         clickCount: 1
     });
-    await waitForExpression_confuse(
-        debuggee_confuse,
-        "!!document.querySelector('#BASE_CARD_MODAL_CONTENT_FOCUS_ID label[data-field-id]')",
-        15,
-        "飞书记录详情加载超时。"
-    );
+    const detailExpression_confuse = "!!document.querySelector('#BASE_CARD_MODAL_CONTENT_FOCUS_ID label[data-field-id], #BASE_CARD_MODAL_CONTENT_FOCUS_ID .bitable-card-field-label__name')";
+    if (wait_confuse) {
+        await wait_confuse(debuggee_confuse, detailExpression_confuse, 15000, "飞书记录详情加载超时。");
+    } else {
+        await waitForExpression_confuse(debuggee_confuse, detailExpression_confuse, 15, "飞书记录详情加载超时。");
+    }
 }
 
 /** 从飞书详情面板读取目标字段，并用 UI 编号确认记录一致。 */
@@ -2640,3 +2732,4 @@ chrome.runtime.onInstalled.addListener(() => connectNativeHost_confuse());
 chrome.runtime.onStartup.addListener(() => connectNativeHost_confuse());
 chrome.action.onClicked.addListener(() => connectNativeHost_confuse());
 connectNativeHost_confuse();
+restoreReserveListeners_confuse().catch(() => {});

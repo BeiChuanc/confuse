@@ -41,10 +41,11 @@ final class BackendConfigurationService_confuse: @unchecked Sendable {
         request_confuse: BackendConfigurationRequest_confuse,
         progressHandler_confuse: @escaping (BackendConfigurationEvent_confuse) -> Void
     ) throws -> BackendConfiguration_confuse {
-        guard let scriptURL_confuse = Bundle.module.url(
-            forResource: "backend_configuration_confuse",
-            withExtension: "py"
-        ) else {
+        guard BrowserTaskGate_confuse.lock_confuse.try() else {
+            throw BackendConfigurationError_confuse.executionFailed_confuse(BrowserTaskGate_confuse.busyMessage_confuse)
+        }
+        defer { BrowserTaskGate_confuse.lock_confuse.unlock() }
+        guard let scriptURL_confuse = BundledScript_confuse.url_confuse(named_confuse: "backend_configuration_confuse") else {
             throw BackendConfigurationError_confuse.scriptMissing_confuse
         }
 

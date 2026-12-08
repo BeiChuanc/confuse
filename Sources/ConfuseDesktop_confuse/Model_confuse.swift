@@ -177,17 +177,19 @@ struct ThemePreset_confuse: Identifiable, Hashable {
 enum SubmissionAutomationMenu_confuse: String, CaseIterable, Identifiable {
     case codeMagic_confuse = "code_magic"
     case materials_confuse = "materials"
+    case accounts_confuse = "accounts"
     case package_confuse = "package"
     case backend_confuse = "backend"
 
     /// 返回用于 SwiftUI 列表稳定标识的菜单值。
     var id: String { rawValue }
 
-    /// 返回提交自动化二级菜单的中文名称。
+    /// 返回提交自动化二级菜单的显示名称。
     var displayName_confuse: String {
         switch self {
         case .codeMagic_confuse: return "云端构建"
         case .materials_confuse: return "整理资料"
+        case .accounts_confuse: return "获取账号"
         case .package_confuse: return "合包整理"
         case .backend_confuse: return "填写后台"
         }
@@ -498,6 +500,10 @@ struct MaterialAutomationEvent_confuse: Codable, Sendable {
     let ok_confuse: Bool?
     let record_confuse: MaterialRecord_confuse?
     let error_confuse: String?
+    let reserveRecords_confuse: [AccountReserveRecord_confuse]?
+    let reserveMembers_confuse: [String]?
+    let reserveAssignment_confuse: AccountReserveAssignment_confuse?
+    let reserveUndo_confuse: AccountReserveUndoResult_confuse?
 }
 
 /// 描述监控审核下的二级菜单，目前仅用于导航展示。

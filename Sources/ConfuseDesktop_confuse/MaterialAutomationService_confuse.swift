@@ -55,10 +55,7 @@ final class MaterialAutomationService_confuse: @unchecked Sendable {
     func prepareExtension_confuse() throws -> URL {
         let fileManager_confuse = FileManager.default
         guard let bundledExtensionURL_confuse = bundledExtensionURL_confuse(),
-              let bundledHostURL_confuse = Bundle.module.url(
-                forResource: "material_native_host_confuse",
-                withExtension: "py"
-              ) else {
+              let bundledHostURL_confuse = BundledScript_confuse.url_confuse(named_confuse: "material_native_host_confuse") else {
             throw MaterialAutomationError_confuse.extensionResourcesMissing_confuse
         }
 
@@ -149,10 +146,27 @@ final class MaterialAutomationService_confuse: @unchecked Sendable {
         request_confuse: MaterialAutomationRequest_confuse,
         progressHandler_confuse: @escaping (MaterialAutomationEvent_confuse) -> Void
     ) throws -> MaterialRecord_confuse {
-        guard let scriptURL_confuse = Bundle.module.url(
-            forResource: "material_automation_confuse",
-            withExtension: "py"
-        ) else {
+        let event_confuse = try runBrowserTask_confuse(request_confuse: request_confuse, progressHandler_confuse: progressHandler_confuse)
+        guard let record_confuse = event_confuse.record_confuse else {
+            throw MaterialAutomationError_confuse.invalidResult_confuse
+        }
+        return record_confuse
+    }
+
+    /// 执行一个本机浏览器任务并返回结构化结果。进度通过回调转发，脚本失败时抛出错误。
+    /// - Parameters:
+    ///   - request_confuse: 能编码为桌面桥接请求的任务描述。
+    ///   - progressHandler_confuse: 接收脚本进度的回调。
+    /// - Returns: 浏览器助手确认成功的结果事件。
+    func runBrowserTask_confuse(
+        request_confuse: some Encodable,
+        progressHandler_confuse: @escaping (MaterialAutomationEvent_confuse) -> Void
+    ) throws -> MaterialAutomationEvent_confuse {
+        guard BrowserTaskGate_confuse.lock_confuse.try() else {
+            throw MaterialAutomationError_confuse.executionFailed_confuse(BrowserTaskGate_confuse.busyMessage_confuse)
+        }
+        defer { BrowserTaskGate_confuse.lock_confuse.unlock() }
+        guard let scriptURL_confuse = BundledScript_confuse.url_confuse(named_confuse: "material_automation_confuse") else {
             throw MaterialAutomationError_confuse.scriptMissing_confuse
         }
 
@@ -161,6 +175,7 @@ final class MaterialAutomationService_confuse: @unchecked Sendable {
         let requestData_confuse = try JSONEncoder().encode(request_confuse)
         try requestData_confuse.write(to: requestURL_confuse, options: [.atomic])
         defer { try? FileManager.default.removeItem(at: requestURL_confuse) }
+        try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: requestURL_confuse.path)
 
         let process_confuse = Process()
         let outputPipe_confuse = Pipe()
@@ -178,13 +193,13 @@ final class MaterialAutomationService_confuse: @unchecked Sendable {
             throw MaterialAutomationError_confuse.executionFailed_confuse("无法启动整理资料脚本。")
         }
 
-        var outputBuffer_confuse = ""
+        var outputBuffer_confuse = Data()
         var resultEvent_confuse: MaterialAutomationEvent_confuse?
         var latestError_confuse = ""
         while true {
             let data_confuse = outputPipe_confuse.fileHandleForReading.availableData
             guard !data_confuse.isEmpty else { break }
-            outputBuffer_confuse += String(data: data_confuse, encoding: .utf8) ?? ""
+            outputBuffer_confuse.append(data_confuse)
             consumeLines_confuse(
                 buffer_confuse: &outputBuffer_confuse,
                 resultEvent_confuse: &resultEvent_confuse,
@@ -192,9 +207,9 @@ final class MaterialAutomationService_confuse: @unchecked Sendable {
                 progressHandler_confuse: progressHandler_confuse
             )
         }
-        if !outputBuffer_confuse.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+        if !outputBuffer_confuse.isEmpty {
             consumeLine_confuse(
-                line_confuse: outputBuffer_confuse,
+                line_confuse: String(decoding: outputBuffer_confuse, as: UTF8.self),
                 resultEvent_confuse: &resultEvent_confuse,
                 latestError_confuse: &latestError_confuse,
                 progressHandler_confuse: progressHandler_confuse
@@ -216,10 +231,7 @@ final class MaterialAutomationService_confuse: @unchecked Sendable {
                 message_confuse.isEmpty ? "资料整理失败，请检查网络、Chrome 和飞书登录状态。" : message_confuse
             )
         }
-        guard let record_confuse = resultEvent_confuse.record_confuse else {
-            throw MaterialAutomationError_confuse.invalidResult_confuse
-        }
-        return record_confuse
+        return resultEvent_confuse
     }
 
     /// 停止当前资料整理脚本；没有运行任务时不执行操作。
@@ -268,14 +280,14 @@ final class MaterialAutomationService_confuse: @unchecked Sendable {
     ///   - latestError_confuse: 最近一次脚本错误说明。
     ///   - progressHandler_confuse: 进度事件回调。
     private func consumeLines_confuse(
-        buffer_confuse: inout String,
+        buffer_confuse: inout Data,
         resultEvent_confuse: inout MaterialAutomationEvent_confuse?,
         latestError_confuse: inout String,
         progressHandler_confuse: (MaterialAutomationEvent_confuse) -> Void
     ) {
-        while let newlineRange_confuse = buffer_confuse.range(of: "\n") {
-            let line_confuse = String(buffer_confuse[..<newlineRange_confuse.lowerBound])
-            buffer_confuse.removeSubrange(...newlineRange_confuse.lowerBound)
+        while let newline_confuse = buffer_confuse.firstIndex(of: 0x0A) {
+            let line_confuse = String(decoding: buffer_confuse[..<newline_confuse], as: UTF8.self)
+            buffer_confuse.removeSubrange(...newline_confuse)
             consumeLine_confuse(
                 line_confuse: line_confuse,
                 resultEvent_confuse: &resultEvent_confuse,
@@ -394,4 +406,10 @@ final class MaterialAutomationService_confuse: @unchecked Sendable {
             .appendingPathComponent("Google/Chrome/NativeMessagingHosts", isDirectory: true)
             .appendingPathComponent("\(nativeHostName_confuse).json")
     }
+}
+
+/// 串行化共享同一个 Chrome 本机通信通道的请求，避免轮询覆盖其他任务。
+enum BrowserTaskGate_confuse {
+    static let lock_confuse = NSLock()
+    static let busyMessage_confuse = "浏览器助手正在处理其他任务，请稍后重试。"
 }

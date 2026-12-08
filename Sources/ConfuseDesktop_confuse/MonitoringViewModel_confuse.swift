@@ -268,6 +268,12 @@ final class MonitoringViewModel_confuse: ObservableObject {
         isShowingSettings_confuse = true
     }
 
+    /// 在设置草稿中移除应用代理，待用户保存后生效。
+    func useNoAppProxy_confuse() {
+        settingsDraft_confuse.proxy_confuse = ""
+        settingsDraft_confuse.isStrictProxy_confuse = false
+    }
+
     /// 校验并保存代理、通知和轮询间隔设置。
     func saveSettings_confuse() {
         if settingsDraft_confuse.isStrictProxy_confuse
@@ -352,6 +358,13 @@ final class MonitoringViewModel_confuse: ObservableObject {
         }
     }
 
+    /// 显示指定应用上次巡检失败的原因及处理方法。
+    /// - Parameter application_confuse: 用户在应用列表选择的记录。
+    func showCheckFailure_confuse(application_confuse: MonitoringApplication_confuse) {
+        guard let failure_confuse = application_confuse.checkFailure_confuse else { return }
+        showAlert_confuse(title_confuse: failure_confuse.title_confuse, message_confuse: failure_confuse.message_confuse)
+    }
+
     /// 立即检查一个指定应用。
     /// - Parameter application_confuse: 待查询应用。
     func checkApplication_confuse(application_confuse: MonitoringApplication_confuse) {
@@ -427,6 +440,7 @@ final class MonitoringViewModel_confuse: ObservableObject {
                 let result_confuse = try await service_confuse.check_confuse(application_confuse: application_confuse)
                 applyResult_confuse(appID_confuse: appID_confuse, result_confuse: result_confuse)
             } catch {
+                if Task.isCancelled { return }
                 applyFailure_confuse(appID_confuse: appID_confuse, error_confuse: error)
             }
             saveConfiguration_confuse()

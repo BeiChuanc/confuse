@@ -8,11 +8,11 @@ enum AgreementAutomationError_confuse: LocalizedError {
     case invalidResult_confuse
     case executionFailed_confuse(String)
 
-    /// 返回协议自动化错误的中文说明。
+    /// 返回在界面中展示的协议自动化错误说明。
     var errorDescription: String? {
         switch self {
         case .scriptMissing_confuse:
-            return "协议自动化脚本缺失，请重新打包应用。"
+            return "The agreement automation script is missing. Reinstall the complete app and try again."
         case .chromeMissing_confuse:
             return "未找到 Google Chrome，请先安装 Chrome 浏览器。"
         case .cancelled_confuse:
@@ -41,10 +41,11 @@ final class AgreementAutomationService_confuse: @unchecked Sendable {
         request_confuse: AgreementAutomationRequest_confuse,
         progressHandler_confuse: @escaping (AgreementAutomationEvent_confuse) -> Void
     ) throws -> [AgreementType_confuse: String] {
-        guard let scriptURL_confuse = Bundle.module.url(
-            forResource: "agreement_automation_confuse",
-            withExtension: "py"
-        ) else {
+        guard BrowserTaskGate_confuse.lock_confuse.try() else {
+            throw AgreementAutomationError_confuse.executionFailed_confuse(BrowserTaskGate_confuse.busyMessage_confuse)
+        }
+        defer { BrowserTaskGate_confuse.lock_confuse.unlock() }
+        guard let scriptURL_confuse = BundledScript_confuse.url_confuse(named_confuse: "agreement_automation_confuse") else {
             throw AgreementAutomationError_confuse.scriptMissing_confuse
         }
 

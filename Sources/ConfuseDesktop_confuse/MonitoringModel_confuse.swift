@@ -106,6 +106,22 @@ struct MonitoringApplication_confuse: Codable, Identifiable, Equatable, Sendable
     var stateChangedAt_confuse: String
     var error_confuse: String
 
+    /// 从巡检错误生成界面标题和处理提示，同时兼容已保存的旧错误记录。
+    var checkFailure_confuse: (title_confuse: String, message_confuse: String)? {
+        guard !error_confuse.isEmpty else { return nil }
+        if error_confuse.contains("代理需要认证") {
+            return ("Proxy sign-in required", "In Monitoring Settings, choose a proxy that accepts local connections, or select No App Proxy if your network allows it. Then check again.")
+        }
+        if error_confuse.contains("代理请求失败") {
+            return ("Proxy connection failed", "In Monitoring Settings, verify that the proxy app is running and that the address, protocol and port match. Select No App Proxy if your network allows it, then check again.")
+        }
+        if error_confuse.contains("开发者协议未签署或已失效")
+            || error_confuse.localizedCaseInsensitiveContains("requires an in-effect agreement") {
+            return ("Apple agreement required", "Ask the Account Holder to review pending agreements in Apple Developer and App Store Connect. Check again once the required agreement is active.")
+        }
+        return ("Check failed", "Open Review Records for the response details.")
+    }
+
     /// 返回以 App ID 为基础的稳定标识。
     var id: String { appID_confuse }
 

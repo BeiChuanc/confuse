@@ -18,6 +18,9 @@ SOCKET_PATH_CONFUSE = os_confuse.path.join(
     f"com.apptools.confuse.material.{os_confuse.getuid()}.sock",
 )
 MAX_MESSAGE_SIZE_CONFUSE = 1024 * 1024
+RESERVE_COMMANDS_CONFUSE = (
+    "read_reserve_accounts_confuse", "read_reserve_members_confuse", "assign_reserve_accounts_confuse", "restore_reserve_accounts_confuse",
+)
 SERVER_SOCKET_CONFUSE = None
 CLIENT_SOCKET_CONFUSE = None
 
@@ -108,15 +111,10 @@ def receive_line_confuse(connection_confuse, buffer_confuse):
 
     参数：connection_confuse 为套接字，buffer_confuse 为尚未解析的数据缓冲区。
     返回值：消息字典和剩余缓冲区。
-    异常：连接中断、消息过大或 JSON 无效时抛出资料整理错误。
+    异常：读取超时由调用方区分任务阶段，连接中断或消息无效时抛出资料整理错误。
     """
     while b"\n" not in buffer_confuse:
-        try:
-            chunk_confuse = connection_confuse.recv(4096)
-        except socket_confuse.timeout as error_confuse:
-            raise MaterialAutomationFailure_confuse(
-                "等待 Chrome 扩展返回资料超时，请确认飞书页面可以正常访问。"
-            ) from error_confuse
+        chunk_confuse = connection_confuse.recv(4096)
         if not chunk_confuse:
             raise MaterialAutomationFailure_confuse("Chrome 扩展连接已断开，请重新开始整理。")
         buffer_confuse += chunk_confuse
@@ -132,22 +130,24 @@ def receive_line_confuse(connection_confuse, buffer_confuse):
     return message_confuse, remaining_confuse
 
 
-def run_extension_task_confuse(ui_number_confuse):
-    """建立本机通信服务，等待已安装扩展读取指定项目。
+def run_extension_task_confuse(request_confuse):
+    """建立本机通信服务，向已安装扩展转发允许的任务。
 
-    参数：ui_number_confuse 为飞书表格中的完整 UI 编号。
+    参数：request_confuse 为已经校验命令类型的任务字典。
     返回值：无，扩展进度和结果直接转发至标准输出。
     异常：扩展未连接、返回超时或自动化失败时抛出错误。
     """
     global SERVER_SOCKET_CONFUSE, CLIENT_SOCKET_CONFUSE
-    ensure_chrome_running_confuse()
+    reserve_confuse = request_confuse["command_confuse"] in RESERVE_COMMANDS_CONFUSE
+    if not reserve_confuse:
+        ensure_chrome_running_confuse()
     remove_socket_file_confuse()
     SERVER_SOCKET_CONFUSE = socket_confuse.socket(socket_confuse.AF_UNIX, socket_confuse.SOCK_STREAM)
     try:
         SERVER_SOCKET_CONFUSE.bind(SOCKET_PATH_CONFUSE)
         os_confuse.chmod(SOCKET_PATH_CONFUSE, 0o600)
         SERVER_SOCKET_CONFUSE.listen(1)
-        SERVER_SOCKET_CONFUSE.settimeout(60)
+        SERVER_SOCKET_CONFUSE.settimeout(12 if reserve_confuse else 60)
     except OSError as error_confuse:
         raise MaterialAutomationFailure_confuse("无法创建 Chrome 扩展本机通信通道。") from error_confuse
 
@@ -159,27 +159,52 @@ def run_extension_task_confuse(ui_number_confuse):
     try:
         CLIENT_SOCKET_CONFUSE, _address_confuse = SERVER_SOCKET_CONFUSE.accept()
     except socket_confuse.timeout as error_confuse:
+        if reserve_confuse:
+            ensure_chrome_running_confuse()
         raise MaterialAutomationFailure_confuse(
+            "浏览器助手未连接。请在 Chrome 扩展管理页确认浏览器助手已加载并启用。"
+            if reserve_confuse else
             "Chrome 扩展未连接。请先点击“准备扩展”，在 chrome://extensions 加载并启用 App Tools 浏览器助手。"
         ) from error_confuse
 
     task_id_confuse = uuid_confuse.uuid4().hex
-    request_confuse = {
-        "command_confuse": "read_material_confuse",
-        "task_id_confuse": task_id_confuse,
-        "uiNumber_confuse": ui_number_confuse,
-    }
+    request_confuse["task_id_confuse"] = task_id_confuse
+    if reserve_confuse:
+        # 旧助手会忽略新版命令，避免在桌面端显示超时后旧助手仍执行写入。
+        request_confuse["operation_confuse"] = request_confuse["command_confuse"]
+        request_confuse["command_confuse"] = "reserve_accounts_v15_confuse"
     CLIENT_SOCKET_CONFUSE.sendall(
         json_confuse.dumps(request_confuse, ensure_ascii=False).encode("utf-8") + b"\n"
     )
-    CLIENT_SOCKET_CONFUSE.settimeout(240)
-    emit_progress_confuse("running", "Chrome 扩展已连接，正在处理资料。", 0.18)
+    CLIENT_SOCKET_CONFUSE.settimeout(5 if reserve_confuse else 240)
+    emit_progress_confuse(
+        "running",
+        "本机已连接，正在确认 Chrome 浏览器助手版本。" if reserve_confuse else "Chrome 扩展已连接，正在处理资料。",
+        0.18,
+    )
 
+    accepted_confuse = not reserve_confuse
+    last_stage_confuse = ""
     buffer_confuse = b""
     while True:
-        event_confuse, buffer_confuse = receive_line_confuse(CLIENT_SOCKET_CONFUSE, buffer_confuse)
+        try:
+            event_confuse, buffer_confuse = receive_line_confuse(CLIENT_SOCKET_CONFUSE, buffer_confuse)
+        except socket_confuse.timeout as error_confuse:
+            if not accepted_confuse:
+                message_confuse = "请更新并重新加载 App Tools 浏览器助手（1.18.0 或更高版本），然后重试。"
+            elif reserve_confuse:
+                message_confuse = f"飞书操作超时。最后一步：{last_stage_confuse or '打开飞书视图'}。请检查 Chrome 中的登录和表格状态后重试。"
+            else:
+                message_confuse = "等待 Chrome 扩展返回资料超时，请确认飞书页面可以正常访问。"
+            raise MaterialAutomationFailure_confuse(message_confuse) from error_confuse
         if str(event_confuse.get("task_id_confuse", "")) != task_id_confuse:
             continue
+        if reserve_confuse and event_confuse.get("event_confuse") == "accepted":
+            accepted_confuse = True
+            CLIENT_SOCKET_CONFUSE.settimeout(100)
+            event_confuse["event_confuse"] = "progress"
+        if event_confuse.get("event_confuse") == "progress":
+            last_stage_confuse = event_confuse.get("message_confuse", "")
         event_confuse.pop("task_id_confuse", None)
         emit_event_confuse(event_confuse)
         if event_confuse.get("event_confuse") == "result":
@@ -211,10 +236,12 @@ def main_confuse():
     arguments_confuse = parser_confuse.parse_args()
     with open(arguments_confuse.request, "r", encoding="utf-8") as file_confuse:
         request_confuse = json_confuse.load(file_confuse)
-    ui_number_confuse = str(request_confuse.get("uiNumber_confuse", "")).strip()
-    if not ui_number_confuse:
+    command_confuse = request_confuse.setdefault("command_confuse", "read_material_confuse")
+    if command_confuse not in ("read_material_confuse", *RESERVE_COMMANDS_CONFUSE):
+        raise MaterialAutomationFailure_confuse("不支持的飞书浏览器任务。")
+    if command_confuse == "read_material_confuse" and not str(request_confuse.get("uiNumber_confuse", "")).strip():
         raise MaterialAutomationFailure_confuse("资料整理请求缺少项目 UI 编号。")
-    run_extension_task_confuse(ui_number_confuse)
+    run_extension_task_confuse(request_confuse)
 
 
 if __name__ == "__main__":

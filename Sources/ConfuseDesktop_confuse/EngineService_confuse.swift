@@ -1,6 +1,6 @@
 import Foundation
 
-/// 负责把任务参数交给随应用打包的 Python 引擎，并解析结构化结果。
+/// 定位随应用打包的 Python 引擎，传递任务参数并解析结构化结果。
 final class EngineService_confuse {
     /// 返回打包应用同级的集中映射目录。
     /// - Returns: `Confuse.app` 同级的 `JSON` 文件夹；非应用环境下返回当前目录的 `JSON` 文件夹。
@@ -20,11 +20,12 @@ final class EngineService_confuse {
     /// - Returns: 引擎返回的执行统计结果。
     /// - Throws: 引擎资源缺失、请求文件无法写入或进程执行失败时抛出错误。
     static func run_confuse(request_confuse: EngineRequest_confuse) throws -> EngineResult_confuse {
-        guard let scriptURL_confuse = Bundle.module.url(
-            forResource: "confuse_engine",
-            withExtension: "py"
-        ) else {
-            throw NSError(domain: "ConfuseEngine", code: 1, userInfo: [NSLocalizedDescriptionKey: "混淆引擎资源缺失。"])
+        guard let scriptURL_confuse = BundledScript_confuse.url_confuse(named_confuse: "confuse_engine") else {
+            throw NSError(
+                domain: "ConfuseEngine",
+                code: 1,
+                userInfo: [NSLocalizedDescriptionKey: "The bundled obfuscation engine is missing. Reinstall the complete app and try again."]
+            )
         }
 
         let requestData_confuse = try JSONEncoder().encode(request_confuse)

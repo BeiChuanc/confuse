@@ -41,10 +41,11 @@ final class CodeMagicAutomationService_confuse: @unchecked Sendable {
         request_confuse: CodeMagicAutomationRequest_confuse,
         progressHandler_confuse: @escaping (CodeMagicAutomationEvent_confuse) -> Void
     ) throws -> Bool {
-        guard let scriptURL_confuse = Bundle.module.url(
-            forResource: "codemagic_automation_confuse",
-            withExtension: "py"
-        ) else {
+        guard BrowserTaskGate_confuse.lock_confuse.try() else {
+            throw CodeMagicAutomationError_confuse.executionFailed_confuse(BrowserTaskGate_confuse.busyMessage_confuse)
+        }
+        defer { BrowserTaskGate_confuse.lock_confuse.unlock() }
+        guard let scriptURL_confuse = BundledScript_confuse.url_confuse(named_confuse: "codemagic_automation_confuse") else {
             throw CodeMagicAutomationError_confuse.scriptMissing_confuse
         }
 

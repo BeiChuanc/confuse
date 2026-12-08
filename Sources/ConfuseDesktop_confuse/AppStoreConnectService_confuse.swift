@@ -8,9 +8,12 @@ enum AppStoreConnectError_confuse: LocalizedError {
     case invalidResponse_confuse
     case strictProxyRequired_confuse
     case invalidProxy_confuse
+    case proxyConnectionFailed_confuse(detail_confuse: String)
+    case proxyAuthenticationRequired_confuse
+    case agreementRequired_confuse
     case api_confuse(statusCode_confuse: Int, detail_confuse: String)
 
-    /// 返回可直接展示给用户的错误说明。
+    /// 返回巡检记录使用的中文错误说明。
     var errorDescription: String? {
         switch self {
         case .invalidPrivateKey_confuse:
@@ -21,6 +24,12 @@ enum AppStoreConnectError_confuse: LocalizedError {
             return "严格代理模式需要先配置代理地址。"
         case .invalidProxy_confuse:
             return "代理地址格式无效。"
+        case .proxyConnectionFailed_confuse(let detail_confuse):
+            return "代理请求失败：\(detail_confuse)"
+        case .proxyAuthenticationRequired_confuse:
+            return "代理需要认证（HTTP 407）。"
+        case .agreementRequired_confuse:
+            return "苹果接口请求失败（状态码 403）：开发者协议未签署或已失效。"
         case .api_confuse(let statusCode_confuse, let detail_confuse):
             return "苹果接口请求失败（状态码 \(statusCode_confuse)）：\(detail_confuse)"
         }
@@ -29,14 +38,13 @@ enum AppStoreConnectError_confuse: LocalizedError {
 
 /// 使用原生 URLSession 和 ES256 JWT 查询 App Store Connect 应用审核状态。
 final class AppStoreConnectService_confuse: @unchecked Sendable {
-    private let configuration_confuse: MonitoringConfiguration_confuse
+    private let usesProxy_confuse: Bool
     private let session_confuse: URLSession
 
     /// 创建绑定当前代理配置的独立网络会话。
     /// - Parameter configuration_confuse: 包含代理和轮询设置的监控配置。
     /// - Throws: 严格代理未配置地址或代理地址无效时抛出错误。
     init(configuration_confuse: MonitoringConfiguration_confuse) throws {
-        self.configuration_confuse = configuration_confuse
         let sessionConfiguration_confuse = URLSessionConfiguration.ephemeral
         sessionConfiguration_confuse.timeoutIntervalForRequest = 20
         sessionConfiguration_confuse.timeoutIntervalForResource = 30
@@ -45,7 +53,8 @@ final class AppStoreConnectService_confuse: @unchecked Sendable {
         if configuration_confuse.isStrictProxy_confuse && proxy_confuse.isEmpty {
             throw AppStoreConnectError_confuse.strictProxyRequired_confuse
         }
-        if !proxy_confuse.isEmpty {
+        usesProxy_confuse = !proxy_confuse.isEmpty
+        if usesProxy_confuse {
             sessionConfiguration_confuse.connectionProxyDictionary = try Self.proxyDictionary_confuse(proxy_confuse: proxy_confuse)
         }
         session_confuse = URLSession(configuration: sessionConfiguration_confuse)
@@ -203,12 +212,12 @@ final class AppStoreConnectService_confuse: @unchecked Sendable {
                 }
                 break
             } catch {
-                if configuration_confuse.isStrictProxy_confuse {
-                    throw NSError(
-                        domain: "AppStoreConnectService_confuse",
-                        code: 2,
-                        userInfo: [NSLocalizedDescriptionKey: "严格代理请求失败：\(error.localizedDescription)"]
-                    )
+                try Task.checkCancellation()
+                if usesProxy_confuse {
+                    let networkError_confuse = error as NSError
+                    if let proxyError_confuse = Self.proxyTransportError_confuse(error_confuse: networkError_confuse) {
+                        throw proxyError_confuse
+                    }
                 }
                 throw error
             }
@@ -217,10 +226,7 @@ final class AppStoreConnectService_confuse: @unchecked Sendable {
             throw AppStoreConnectError_confuse.invalidResponse_confuse
         }
         guard (200...299).contains(response_confuse.statusCode) else {
-            throw AppStoreConnectError_confuse.api_confuse(
-                statusCode_confuse: response_confuse.statusCode,
-                detail_confuse: Self.errorDetail_confuse(data_confuse: latestData_confuse)
-            )
+            throw Self.responseError_confuse(statusCode_confuse: response_confuse.statusCode, data_confuse: latestData_confuse)
         }
         guard let object_confuse = try JSONSerialization.jsonObject(with: latestData_confuse) as? [String: Any] else {
             throw AppStoreConnectError_confuse.invalidResponse_confuse
@@ -236,6 +242,51 @@ final class AppStoreConnectService_confuse: @unchecked Sendable {
         return attributes_confuse["appStoreState"] as? String
             ?? attributes_confuse["appVersionState"] as? String
             ?? "UNKNOWN"
+    }
+
+    /// 识别代理连接及认证错误，兼容 URLSession 包装的底层错误。
+    /// - Parameter error_confuse: 网络请求返回的错误。
+    /// - Returns: 特定的代理错误，无法确认是代理故障时返回空值。
+    private static func proxyTransportError_confuse(error_confuse: NSError) -> AppStoreConnectError_confuse? {
+        let underlying_confuse = error_confuse.userInfo[NSUnderlyingErrorKey] as? NSError
+        let errors_confuse = [error_confuse, underlying_confuse].compactMap { $0 }
+        // 错误码来自系统的 CFNetworkErrors 枚举。
+        for item_confuse in errors_confuse where item_confuse.domain == kCFErrorDomainCFNetwork as String {
+            switch item_confuse.code {
+            case 122, 124, 307:
+                return .proxyAuthenticationRequired_confuse
+            case 100...123, 306, 310, 311:
+                return .proxyConnectionFailed_confuse(detail_confuse: item_confuse.localizedDescription)
+            default:
+                continue
+            }
+        }
+        if error_confuse.domain == NSURLErrorDomain,
+           [NSURLErrorCannotConnectToHost, NSURLErrorCannotFindHost].contains(error_confuse.code) {
+            return .proxyConnectionFailed_confuse(detail_confuse: error_confuse.localizedDescription)
+        }
+        return nil
+    }
+
+    /// 将非成功 HTTP 响应转换为可识别的代理、协议或普通接口错误。
+    /// - Parameters:
+    ///   - statusCode_confuse: HTTP 状态码。
+    ///   - data_confuse: 响应正文。
+    /// - Returns: 保留具体原因的接口错误。
+    static func responseError_confuse(statusCode_confuse: Int, data_confuse: Data) -> AppStoreConnectError_confuse {
+        if statusCode_confuse == 407 { return .proxyAuthenticationRequired_confuse }
+        let detail_confuse = errorDetail_confuse(data_confuse: data_confuse)
+        if statusCode_confuse == 403 {
+            let object_confuse = try? JSONSerialization.jsonObject(with: data_confuse) as? [String: Any]
+            let errors_confuse = object_confuse?["errors"] as? [[String: Any]] ?? []
+            if errors_confuse.contains(where: { error_confuse in
+                (error_confuse["code"] as? String)?.hasSuffix("REQUIRED_AGREEMENTS_MISSING") == true
+            })
+                || detail_confuse.localizedCaseInsensitiveContains("requires an in-effect agreement") {
+                return .agreementRequired_confuse
+            }
+        }
+        return .api_confuse(statusCode_confuse: statusCode_confuse, detail_confuse: detail_confuse)
     }
 
     /// 从 Apple 错误响应中提取简洁错误详情。
@@ -281,7 +332,9 @@ final class AppStoreConnectService_confuse: @unchecked Sendable {
         guard let components_confuse = URLComponents(string: proxy_confuse),
               let scheme_confuse = components_confuse.scheme?.lowercased(),
               let host_confuse = components_confuse.host,
-              let port_confuse = components_confuse.port else {
+              !host_confuse.isEmpty,
+              let port_confuse = components_confuse.port,
+              (1...65535).contains(port_confuse) else {
             throw AppStoreConnectError_confuse.invalidProxy_confuse
         }
         if scheme_confuse.hasPrefix("socks") {
